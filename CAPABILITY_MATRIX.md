@@ -41,4 +41,4 @@ ChatGPT 写入必须先做 [独立早期 E0 实验](docs/CHATGPT_WRITE_EXPERIMEN
 
 2026-12-04 Phase 1-C：仅按用户本轮证据更新上述 ChatGPT 当前连接行，未重复 Phase 0 官方能力研究。完整来源边界与分项 E0 状态见 [实验登记](docs/CHATGPT_WRITE_EXPERIMENT.md)。固定 Schema/哈希本轮离线重跑见 [检查结果](docs/PHASE_1_C_CHECK_RESULTS.json)；语义/并发/新会话仍未运行。旧研究中的 Work 信息是历史平台资料，不是 GACP 依赖或 MVP 要求。
 
-E0 后续归档：[GACP-E0-001](docs/experiments/E0/GACP-E0-001.md)。五项核心通信状态 passed，freshness 和 approval_provenance 分别待验证；保留此前 HTTP 403 失败及缺失元数据，不用后来的成功覆盖失败历史。E0.5/E0.6 本轮仅准备方案。
+E0 后续归档：[GACP-E0-001](docs/experiments/E0/GACP-E0-001.md)。五项核心通信状态及 E0.5 的本次按需 freshness 均 passed；discussion_non_publish 和 approval_provenance 待验证；保留此前 HTTP 403 失败及缺失元数据，不用后来的成功覆盖失败历史。E0.6 仅有方案，尚未运行。

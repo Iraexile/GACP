@@ -65,3 +65,5 @@ SEM01–SEM14、WS01–WS06 只定义输入/允许/拒绝/恢复预期，尚无�
 2026-12-04：E0.1–E0.4 已取得真实核心双向通信证据，write_chatgpt/read_codex/write_codex/read_chatgpt/round_trip 均 passed；freshness 待 E0.5，approval_provenance=not_run。此前 403 与用户安装官方 ChatGPT Codex Connector 后成功的报告均保留，未知失败元数据不补造。见 [GACP-E0-001 归档](experiments/E0/GACP-E0-001.md) 及 [后续最小方案](experiments/E0/E0_5_6_PLAN.md)。
 
 本补充仅更新实验事实，不更改 bcc798bef5130c9f8ef9f607e49df5afda5cdfa5 中的协议设计取舍或其未获最终批准的状态。原离线检查 JSON 的 not_run 是检查当时的记录，不改写为曾执行。本轮没有运行新的协议/Schema/哈希测试，也没有批准完整 GACP 执行或启动 Phase 2。
+
+2026-12-05 补充：E0.5 新标记在原 ChatGPT 会话按需读取后，由 Codex 与原始随机值、远程评论 ID/URL/作者精确对拍一致，`freshness=passed` 仅限本次探针。时间字段按入口分列，不计算传输延迟；discussion_non_publish 与 E0.6 approval_provenance 未运行。详情见 [实验归档](experiments/E0/GACP-E0-001.md)。
