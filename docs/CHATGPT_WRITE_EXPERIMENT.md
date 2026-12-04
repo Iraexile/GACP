@@ -1,6 +1,6 @@
 # E0：真实 ChatGPT 写 GitHub 的独立早期实验
 
-状态：**E0.1–E0.4 核心双向通信及 E0.5 本次按需 freshness 已通过；discussion_non_publish 与 approval_provenance 仍待验证**。完整证据与保留的 403 失败记录见 [GACP-E0-001](experiments/E0/GACP-E0-001.md)，下一步见 [E0.5/E0.6 最小方案](experiments/E0/E0_5_6_PLAN.md)。这是可在 Phase 1-C 经单独授权开展的早期准入实验，应先于 CLI/Skill/Hooks 开发投入；不延后到工具链完成后才发现产品入口不可用。本轮保留方案并记录用户提供的新证据；不把工具清单当写入成功。
+状态：**E0.1–E0.4 核心双向通信及 E0.5 本次按需 freshness 已通过；本次 discussion_non_publish passed；native_confirmation_provenance blocked，approval_probe 未运行**。完整证据与保留的 403 失败记录见 [GACP-E0-001](experiments/E0/GACP-E0-001.md)，下一步见 [E0.5/E0.6 最小方案](experiments/E0/E0_5_6_PLAN.md)。这是可在 Phase 1-C 经单独授权开展的早期准入实验，应先于 CLI/Skill/Hooks 开发投入；不延后到工具链完成后才发现产品入口不可用。本轮保留方案并记录用户提供的新证据；不把工具清单当写入成功。
 
 ## 目标与边界
 

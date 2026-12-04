@@ -67,3 +67,5 @@ SEM01–SEM14、WS01–WS06 只定义输入/允许/拒绝/恢复预期，尚无�
 本补充仅更新实验事实，不更改 bcc798bef5130c9f8ef9f607e49df5afda5cdfa5 中的协议设计取舍或其未获最终批准的状态。原离线检查 JSON 的 not_run 是检查当时的记录，不改写为曾执行。本轮没有运行新的协议/Schema/哈希测试，也没有批准完整 GACP 执行或启动 Phase 2。
 
 2026-12-05 补充：E0.5 新标记在原 ChatGPT 会话按需读取后，由 Codex 与原始随机值、远程评论 ID/URL/作者精确对拍一致，`freshness=passed` 仅限本次探针。时间字段按入口分列，不计算传输延迟；discussion_non_publish 与 E0.6 approval_provenance 未运行。详情见 [实验归档](experiments/E0/GACP-E0-001.md)。
+
+2026-12-05 只读后续：用户报告原 ChatGPT 会话完成不发布负例（零写入工具调用），Codex 对 Issues/评论集合复核未见测试标识；完整 Issues 实验前基线缺失，结论仅限本次会话。E0.6 当前入口无可独立核验用户确认回执，native_confirmation_provenance=blocked；批准探针和完整协议批准未运行。固定冻结审核问题见 [PHASE_1_FREEZE_REVIEW](PHASE_1_FREEZE_REVIEW.md)。

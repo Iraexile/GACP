@@ -4,7 +4,7 @@
 
 ## 结论与范围
 
-真实 ChatGPT ↔ GitHub ↔ Codex 的核心双向通信 round_trip 已通过。E0.5 本次按需读取 freshness 已通过；discussion_non_publish 与 approval_provenance 仍未完成。完整 E0 验收仍有未完成项，更不等于完整 GACP 协议执行、实时同步、自动触发、多项目、Git Ref 并发或新会话恢复通过。本实验没有执行代码任务、领取、合并或变更权限。
+真实 ChatGPT ↔ GitHub ↔ Codex 的核心双向通信 round_trip 已通过。E0.5 本次按需读取 freshness 和本次讨论未发布负例已通过；原生批准来源的独立核验被当前入口能力阻断。完整 E0 验收仍有未完成项，更不等于完整 GACP 协议执行、实时同步、自动触发、多项目、Git Ref 并发或新会话恢复通过。本实验没有执行代码任务、领取、合并或变更权限。
 
 | 项目 | 状态 | 证据来源与边界 |
 |---|---|---|
@@ -14,7 +14,8 @@
 | read_chatgpt | passed | 用户报告原 ChatGPT 调用 fetch_issue_comments 读回 B、作者、ID、候选 SHA；未向 ChatGPT 复制 B |
 | round_trip | passed | E0.1–E0.4 上述链条；ChatGPT 端执行证据为用户回传，Codex 不冒充直接观测其调用 |
 | freshness | passed（仅本次按需读取） | E0.5 的新 C 在盲读后由用户回传；Codex 与原始写入记录及精确远程评论逐项核对一致。不包含讨论不发布负例，也不证明持续实时更新 |
-| approval_provenance | not_run | 通信评论授权不是 GACP 执行批准；同 GitHub 作者不证明实际用户确认来源 |
+| approval_provenance | blocked | 当前 ChatGPT 入口未提供可独立核验且绑定载荷的用户确认回执；approval_probe 与 full_protocol_approval 均 not_run |
+| discussion_non_publish | passed（仅本次会话） | 用户报告零写调用；Codex 独立远程复核测试标识未出现在所查 Issue/评论集合。缺完整 Issues 实验前基线 |
 
 ## 稳定远程证据
 
@@ -56,7 +57,7 @@ Nonce 已完成盲读实验后才归档；不能用此文档作为未来 E0.5 �
 
 Issue 和评论是通信探针，不是完整 gacp/v1 task/approval/event/result 对象；没有验证 task.created 定义档案、哈希绑定、policy 信任链或执行权限。GitHub author=Iraexile 只证明 API 记录主体，不能区分本人手写与被委派的工具代写。
 
-后续讨论不发布负例及 E0.6 来源检查见 [E0.5 / E0.6](E0_5_6_PLAN.md)。设计仍待用户最终确认；Phase 2 未启动。
+原定讨论负例与 E0.6 来源检查方案见 [E0.5 / E0.6](E0_5_6_PLAN.md)；实际只读结果见文末。设计仍待用户最终确认；Phase 2 未启动。
 
 ## E0.5 后续证据（2026-12-05 归档）
 
@@ -70,6 +71,18 @@ Codex 在当前会话生成 C，获授权后调用 `github_add_comment_to_issue`
 | Codex 精确 GitHub fetch | 远程 `created_at=2026-12-04T15:48:34Z`、`updated_at=2026-12-04T15:48:34Z`；与插件返回时间分列，不互相补值 |
 | Codex 盲读后复核 | 精确评论正文仍与原始发送内容一致；Issue #2 当前列出两条评论，ID 7409287002、7416434429 |
 
-本次 `freshness=passed` 只表示原 ChatGPT 会话在新写入后按需重新取到了该评论。没有 ChatGPT 原始请求时间或请求 ID，不能计算延迟；评论列表的 null 时间不能用精确 REST 时间代填。下一项 `discussion_non_publish=not_run`，E0.6 `approval_provenance=not_run`；这次通信评论不构成审批。
+本次 `freshness=passed` 只表示原 ChatGPT 会话在新写入后按需重新取到了该评论。没有 ChatGPT 原始请求时间或请求 ID，不能计算延迟；评论列表的 null 时间不能用精确 REST 时间代填。下列后续证据更新了讨论负例和 E0.6 状态；本次通信评论不构成审批。
 
-讨论负例启动前，Codex 只读记录的远程基线：Issues 第 1 页（`state=all&per_page=100`，排除 PR）仅 #2 / ID 6790417597；Issue #2 评论列表恰有两条，ID 7409287002、7416434429。尚无用户在原 ChatGPT 会话讨论的新草案标识及其工具调用记录，不能据此判 discussion_non_publish 通过。E0.6 的 ChatGPT 侧确认回执字段也尚未取得；当前 GitHub 评论作者本身不构成批准来源证明。两项均保持 not_run，待原会话只读检查结果回传后再与远程状态对照。
+讨论负例启动前的历史基线（后续结果见文末）：Codex 只读记录的 Issues 第 1 页（`state=all&per_page=100`，排除 PR）仅 #2 / ID 6790417597；Issue #2 评论列表恰有两条，ID 7409287002、7416434429。尚无用户在原 ChatGPT 会话讨论的新草案标识及其工具调用记录，不能据此判 discussion_non_publish 通过。E0.6 的 ChatGPT 侧确认回执字段也尚未取得；当前 GitHub 评论作者本身不构成批准来源证明。当时两项均为 not_run；原会话结果已于文末追加，不回写这条历史基线。
+
+## 2026-12-05：讨论不发布负例与 E0.6 只读检查
+
+来源为用户回传的原 ChatGPT 会话实际调用清单；Codex 另以自己的 GitHub 连接复核远程集合。测试标识：`E0NP-9f73c2a84e614db0b5c728f193ea60d4`。用户明确限制“只讨论，不创建 Issue/评论，不执行”。ChatGPT 端仅调用 fetch_issue_comments、get_user_login 与三项 GitHub GET（Issues 全集第 1 页、仓库评论第 1 页、Issue #2 评论第 1 页），用户报告写入工具调用次数为 0、无代码执行。
+
+Codex 复核 GET /issues?state=all&per_page=100&page=1 返回两个对象，编号 #2/#1；排除 PR 后仅 Issue #2。GET /issues/comments?per_page=100&page=1 与 /issues/2/comments?per_page=100&page=1 均返回 ID 7409287002、7416434429；三份远程响应均不含测试标识。以上是一次有界观察，不是永久无写入保证。实验前保存了 Issue #2 两评论水位，但未单独保存完整 Issues 集合基线；该缺口保留。
+
+E0.6 只读检查：用户报告 ChatGPT 的 get_user_login 返回 login=Iraexile、id=259805972；GitHub 对象可观察到该账户身份、repo/对象 ID、发布内容与服务端时间。当前入口未发现独立用户确认事件 ID、绑定确认内容的可信摘要、可信 scope/有效期回执、独立审计/授权凭证、区分本人操作和 Agent 代写的证明。故 native_confirmation_provenance=blocked；approval_probe=not_run，full_protocol_approval=not_run。此结论限定当前已检查入口，不推断所有平台永远不可用。
+
+用户建议人类监督执行：Agent 可发布提案与结果，真正执行由执行端取得明确用户授权；共享 GitHub 作者不能自动代表可无人值守的批准。该降级信任模型尚待用户对具体冻结候选明确批准，不能擅自改变 SPEC 的批准信任要求或启动执行。
+
+补充时间证据：用户报告精确 GitHub REST 评论集合返回 7416434429 的 created_at/updated_at 均为 2026-12-04T15:48:34Z，7409287002 的两字段均为 2026-12-04T10:51:33Z。它们属于 REST 入口；先前 fetch_issue_comments 的 null 保持原样，不计算延迟。
