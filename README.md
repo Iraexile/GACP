@@ -35,7 +35,7 @@ Instead of relying on isolated conversations or agent-specific memory, GACP uses
 
 ## 📦 What's Included
 
-GACP is designed around five core collaboration concepts:
+GACP is designed around six core collaboration concepts:
 
 | Component | Purpose |
 |---|---|
@@ -218,6 +218,8 @@ These documents distinguish implemented or verified capabilities from theoretica
 
 ### Step 5. Follow Development
 
+- [Phase 1 Finalization and Readiness](docs/PHASE_1_FINALIZATION.md) — current audit, missing decisions, and minimal Phase 1-C scope.
+- [Phase 2 Implementation Plan](docs/PHASE_2_IMPLEMENTATION_PLAN.md) — proposed engineering batches and acceptance gates.
 - [Phase 0/1 Review](PHASE_0_1_REVIEW.md)
 - [Acceptance Plan](docs/ACCEPTANCE_PLAN.md)
 
@@ -392,7 +394,7 @@ Different data categories have different authoritative locations.
 | Technical decisions | Reviewed Git commits |
 | Execution results | Fixed result references in Git commits |
 | Source code changes | Commits and Pull Requests |
-| Current status | Reconstructable project status snapshot |
+| Current status | Valid Issue events, referenced results, and confirmed decisions; snapshots are rebuildable projections |
 
 GACP does not treat a chat transcript or an independently maintained task database as the authoritative project state.
 
@@ -451,7 +453,9 @@ The protocol itself should not depend on a specific CLI, Skill, model, or IDE.
 
 ## 📈 Project Status
 
-**Current stage: Phase 0/1 — Design and Specification**
+**Current stage: Phase 1 finalization — design freeze pending**
+
+The current audit could not locate PRODUCT_REQUIREMENTS or WORKSPACE_SPEC in the inspected workspace or remote branches. Phase 1-A/1-B acceptance therefore remains unconfirmed. GACP does not require ChatGPT Work; users keep their existing ChatGPT and Codex workflows.
 
 | Phase | Description | Status |
 |---|---|---|

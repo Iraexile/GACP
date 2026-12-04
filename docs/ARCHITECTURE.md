@@ -1,6 +1,6 @@
 # 架构设计提案
 
-状态：待审核；下列组件除 GitHub 与现有授权工具外均未实现。
+状态：待审核；下列组件除 GitHub 与现有授权工具外均未实现。2026-12-04 补充：GACP 保持 Agent-neutral，不依赖 ChatGPT Work；用户继续使用原有 ChatGPT/Codex 界面，厂商适配仅位于边缘层。
 
 ## 数据与控制边界
 
@@ -36,7 +36,7 @@ GitHub 是共享持久层，ChatGPT 会话不是副本数据库。没有数据�
 
 ## 技术选择
 
-建议 TypeScript + Node LTS，编译产物作为单个 npm 包；理由是 Windows/跨平台进程和路径处理统一、JSON Schema/Ajv 生态成熟、可共享 MCP/CLI 类型。本机只有 Node 被实际发现；这不证明 Python 不支持。Python 仍是合理备选，但不同时维护两个 SDK。最低 Node 版本要在实现阶段依目标 LTS 与依赖兼容矩阵确定。
+建议 TypeScript + Node LTS，编译产物作为单个 npm 包；理由是 Windows/跨平台进程和路径处理统一、JSON Schema/Ajv 生态成熟、可共享 MCP/CLI 类型。初始 PATH 检查仅发现 Node，后续离线校验找到了桌面捆绑 Python；运行时探测不是选择单一厂商的理由。Python 仍是合理备选，但不同时维护两个 SDK。最低 Node 版本要在实现阶段依目标 LTS 与依赖兼容矩阵确定。
 
 拟用成熟 JSON Schema validator（如 Ajv 2020 模式）和 RFC8785 canonicalizer，不自行实现通用解析器/加密库。Markdown 元数据用安全 YAML 子集解析，禁用自定义类型；Issue 直接 JSON，避免 YAML 类型歧义。依赖版本和许可证在编码时固定并核实；本阶段未安装项目运行依赖；仅在临时目录下载固定版本的离线设计校验库，未加入项目依赖。
 
@@ -57,7 +57,7 @@ sync 默认读取/协调待发协议数据，不自动执行新任务；执行�
 1. 最小可用：用户在 Codex 发起任务/同步，或显式调用 Skill；无需常驻服务。
 2. 确定性执行包装器：围绕一次受授权 codex exec 收集退出/报告，处理发布重试。不能把进程退出 0 当测试通过。
 3. 可选已信任 SessionStart/Stop Hooks：只读取结构化 GACP checkpoint/outbox，检查项目已启用；不上传 transcript。Stop 不是业务任务完成，重复调用要幂等并防递归。进程强杀/宿主退出/权限拒绝仍需下次恢复。
-4. 可选 GitHub 事件执行器：Actions 或官方适用 Work 事件任务。先过滤受信身份与当前批准，再隔离运行。GitHub 事件不会自动唤醒本地 Codex；调度/凭证/API 费用需单独批准。
+4. 可选 GitHub 事件执行器：仅在必要时使用 GitHub Actions 等受支持的独立消费者；ChatGPT Work 不作为本产品依赖或验收前提。先过滤受信身份与当前批准，再隔离运行。GitHub 事件不会自动唤醒本地 Codex；调度/凭证/API 费用需单独批准。
 
 不把 SessionEnd 当唯一网络发布入口（官方文档该事件超时很短）。Hooks 的云端/本地支持并不相同；云协调文档限制本地 command hook，不应一份配置宣称覆盖所有产品。
 
@@ -76,3 +76,7 @@ sync 默认读取/协调待发协议数据，不自动执行新任务；执行�
 核心不引入 Beads/Dolt/tmux/调度集群，保留 Beads/Gas City 外链适配边界。单任务领取回执 ref 是为了避免 Issue 非原子领取；代价是额外 Git ref、Contents write 和人工故障接管。先用小规模项目验证，无需自动 GC。若 ref 数量/规则成为实际障碍，再比较受信单写 Actions 调度器，不能静默取消互斥。
 
 不保证 GitHub 多对象事务、永远在线、恰好一次任意并发 Issue 创建或管理员防篡改。失败是显式状态和持久回执，不隐藏在“同步成功”一句话中。
+
+## 冻结与实施入口
+
+[本轮冻结报告](PHASE_1_FINALIZATION.md) 记录缺失的产品/工作区契约与待确认语义；[工程计划](PHASE_2_IMPLEMENTATION_PLAN.md) 给出 core、CLI、工作区导航、Agent Skills、恢复和分发的分批验收。二者是待批准计划，不改变现有协议的权威来源。

@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-04",
+  "timezone": "Asia/Tokyo",
+  "scope": "Document readiness audit; not runtime/E2E verification",
+  "baseline": "eb030a545deccee60f80d0ceebbf03cbe292cf9f",
+  "remote_branches": [
+    {
+      "name": "design/phase-0-1",
+      "sha": "eb030a545deccee60f80d0ceebbf03cbe292cf9f"
+    },
+    {
+      "name": "docs/readme-ultimate",
+      "sha": "f6008e98c45128b0d48fb1f84d6870f7c94db681"
+    }
+  ],
+  "missing_documents": [
+    "PRODUCT_REQUIREMENTS",
+    "WORKSPACE_SPEC"
+  ],
+  "phase_1_a_b_acceptance": "unconfirmed; no named documents or acceptance evidence found in inspected branches/history",
+  "checks": {
+    "schema_object_kinds": 8,
+    "event_variants": 15,
+    "state_transition_rows_matched": 11,
+    "hash_fields_included": 15,
+    "hash_fields_excluded": 5,
+    "task_field_coverage": "matched",
+    "positive_vector_bytes_and_sha256_rechecked": 24,
+    "local_files": 21,
+    "json_files_parsed": 6,
+    "broken_relative_file_links": 0,
+    "schema_and_hash_artifacts_changed": false
+  },
+  "limits": [
+    "No JSON Schema validator rerun this round; 2026-11-24 results retained as historical evidence",
+    "No negative hash cases rerun this round",
+    "One-off Node canonicalization cross-check is not a full RFC conformance suite",
+    "PRODUCT_REQUIREMENTS/WORKSPACE_SPEC consistency cannot be checked while missing",
+    "No ChatGPT E0, claim concurrency, CLI, Skills or recovery tests run"
+  ],
+  "file_inventory": [
+    "CAPABILITY_MATRIX.md",
+    "PHASE_0_1_REVIEW.md",
+    "README.md",
+    "SPEC.md",
+    "docs/ACCEPTANCE_PLAN.md",
+    "docs/ARCHITECTURE.md",
+    "docs/CHATGPT_WRITE_EXPERIMENT.md",
+    "docs/DEFINITION_HASH.md",
+    "docs/DESIGN_CHECK_RESULTS.json",
+    "docs/GIT_REF_CONCURRENCY_PLAN.md",
+    "docs/PHASE_1_FINALIZATION.md",
+    "docs/PHASE_1_READINESS_CHECKS.json",
+    "docs/PHASE_2_IMPLEMENTATION_PLAN.md",
+    "docs/PROTOCOL_EXAMPLE.md",
+    "docs/RESEARCH.md",
+    "docs/VERIFICATION.md",
+    "schemas/README.md",
+    "schemas/gacp-v1.schema.json",
+    "schemas/vectors/definition-sha256.json",
+    "schemas/vectors/hash-inputs.json",
+    "schemas/vectors/schema-cases.json"
+  ]
+}

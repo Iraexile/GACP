@@ -75,7 +75,7 @@ done 不表示 PR 已合并；如验收要求合并，则合并完成前不能 d
 
 Issue PATCH 没有在本次官方接口核查中建立可依赖的 compare-and-swap 保证。读 updated_at/ETag 后再 PATCH 不能被描述为原子锁。因此协议核心不并发覆写任务正文/评论来更新状态；生命周期用追加事件。
 
-执行前 MUST 创建唯一 `gacp/claims/<issue-node-id>/<attempt>` 分支引用，指向含小型 claim.json 的独立 commit：task_id/project_id/attempt/actor/operation_id/definition_sha256/approval_id/execution_id/claim_ref。已有分支时只允许读取，禁止更新、删除、强推或拿最新值重试抢占。同名 ref 唯一性预计可提供领取排他机制，但这只是 API 层推断，未实测；不是已验证的分布式执行锁。issue-key 为 issue_node_id 原始 UTF-8 字节的 base64url（无 padding），attempt 为正整数无前导零。完整验证矩阵见 [GIT_REF_CONCURRENCY_PLAN](docs/GIT_REF_CONCURRENCY_PLAN.md)。没有 Contents write 或仓库规则不允许此命名时，返回 CLAIM_UNAVAILABLE，不自动退回 assignee 当锁。ChatGPT 发布 proposed/批准无须领取写权限，Codex 执行者才需要。
+执行前 MUST 创建唯一 `gacp/claims/<issue-key>/<attempt>` 分支引用，指向含小型 claim.json 的独立 commit：task_id/project_id/attempt/actor/operation_id/definition_sha256/approval_id/execution_id/claim_ref。已有分支时只允许读取，禁止更新、删除、强推或拿最新值重试抢占。同名 ref 唯一性预计可提供领取排他机制，但这只是 API 层推断，未实测；不是已验证的分布式执行锁。issue-key 为 issue_node_id 原始 UTF-8 字节的 base64url（无 padding），attempt 为正整数无前导零。完整验证矩阵见 [GIT_REF_CONCURRENCY_PLAN](docs/GIT_REF_CONCURRENCY_PLAN.md)。没有 Contents write 或仓库规则不允许此命名时，返回 CLAIM_UNAVAILABLE，不自动退回 assignee 当锁。提案/批准入口无须领取写权限，执行 Agent 才需要。
 
 创建成功→回读 ref 与 claim→重新读取当前批准/任务链→追加 claimed 事件→回读确认后才执行。创建响应超时先读取准确 ref 并匹配 operation_id；不盲目新建其他 attempt。分支凭据长期保留作为每次 attempt 的回执，不自动过期或删除。崩溃后同一实际执行者可恢复同 operation_id/execution_id，但必须先确认没有同身份活跃实例；领取 ref 不解决同持有者双活。换执行者必须人工确认前者停止、批准新 attempt。若已创建 ref 却仍为 ready，审批者先以 orphan_claim 固定证据发布 task.blocked，再 reapproved。旧执行者发布结果时必须校验当前 attempt，过期结果仅记录为 orphan evidence，不能改变状态。
 

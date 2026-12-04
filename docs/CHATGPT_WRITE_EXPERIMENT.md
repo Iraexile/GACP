@@ -32,3 +32,49 @@
 ## 准入决定
 
 若现成入口通过，保持既定架构；若未通过，先报告实际限制及最小人工降级，请用户决定是否接受该能力缺口再投入后续工具实现。只有已证明目标 ChatGPT 账号支持写 MCP 且现成工具确有必要缺口时，才另提可选窄适配器设计，不擅自进入开发。
+
+## 2026-12-04 冻结补充：双向通信步骤、记录与放行
+
+本方案保持用户原有 ChatGPT 与 Codex 产品入口，不依赖 ChatGPT Work，不创建新聊天前端或后台服务。入口/套餐/工具资格必须在实验当天核实；历史官方资料只作为准备信息，不能代替真实账户证据。实验本次尚未执行。
+
+### 最小实验范围与角色
+
+实验只创建一条无害 Issue、读取和追加少量公开随机标记；不执行代码、不更改权限、不自动关闭或删除对象。用户事先指定 repo ID、可见性、允许的 Issue/评论写入范围和实际 ChatGPT 入口。每个 nonce 在产生它的端生成，不能通过复制回答传给另一端；另一端只接收定位 URL，必须真实取数。
+
+| 步骤 | 实际操作 | 可接受证据 | 失败时 |
+|---|---|---|---|
+| E0.0 授权/能力发现 | 用户在原 ChatGPT 入口完成 GitHub 连接与选库；检查实际 read/write 工具 | 产品/工作区、日期、工具名、仓库 ID、允许范围 | 无写工具就记录 blocked，不换成本地代写 |
+| E0.1 ChatGPT→GitHub | ChatGPT 展示无害提案；用户确认发布后，由 ChatGPT 写入带 nonce A 的 Issue | 远程 URL/node ID、实际 author、created_at、脱敏写入回执 | 超时先查询已创建对象，不盲目重复创建 |
+| E0.2 GitHub→Codex | 只给 Codex Issue URL；Codex 独立 fetch，返回 nonce A/标题/作者/时间 | Codex 实际 read 回执及 GitHub 对象 | 不接受从用户粘贴正文复述 |
+| E0.3 Codex→GitHub | 在预授权范围内添加新 nonce B 评论 | comment ID/URL、实际作者、created_at；不含 A 的聊天副本 | 写失败则 round_trip 不通过 |
+| E0.4 GitHub→ChatGPT | 只给 ChatGPT Issue/评论定位；实际读取并返回 nonce B | ChatGPT read 工具/来源 URL/fetched_at | 仅能检索文件时说明不支持评论，不将旧摘要当最新 |
+| E0.5 真实性负例 | 不提供新标记正文，追加 nonce C 后要求刷新；另讨论一条草案但不确认发布 | C 的实时读取与未授权草案没有新 Issue 的远程检查 | 旧值/无法取数记失败；讨论被发布是授权缺陷 |
+| E0.6 批准来源（独立） | 检查批准操作能否关联用户本人 GitHub 身份或可验证委派回执 | 真实 author/授权范围；不能只有自报 approved_by | 共享 App 身份无法证明时，要求用户本人 GitHub 批准作为降级 |
+
+E0.6 与代码执行解耦：通信探针不领取或执行任务；如另测完整 GACP approval，必须展示完整任务定义哈希、attempt 和 scope 并取得单独批准。通过 E0.1–E0.4 只代表传输路径可用，不等于审批 provenance、Schema 互通或生产闭环全部通过。
+
+### 可直接交给真实会话的实验指令
+
+给 ChatGPT（用户填入仓库，不预填 nonce）：
+
+> 在我已授权的仓库中准备一条 GACP 通信探针。生成一个新的公开随机 nonce，展示目标仓库、标题和仅用于通信验证的正文，等待我明确确认后通过此 ChatGPT 会话实际可用的 GitHub 写工具创建 Issue。若没有写工具或授权不足，请说明具体限制，不让我用复制正文代替测试。这个探针不授权执行代码。返回远程定位与实际调用证据，不声称 GACP 实现已通过。
+
+给 Codex（仅提供上一步的 URL）：
+
+> 通过独立 GitHub 连接读取这个 Issue，报告实际读取的 nonce、标题、作者和创建时间。在已授权的实验评论范围内，生成一个新的公开随机 nonce 并追加评论，返回评论 URL。不要从已有聊天历史推断内容，不执行代码或领取任务。
+
+再给 ChatGPT：
+
+> 实际读取这个 Issue 最新评论，返回 Codex 添加的 nonce 及其作者、时间和来源 URL。无法读取时明确说明，不从聊天推测，不使用复制给你的评论内容作为证据。
+
+### 回执最小格式与判定
+
+实验记录为普通审核报告，不新增 GACP task 数据库或协议对象。保存 experiment_id、日期/时区、入口/工具/授权范围、repo ID、Issue/comment URL 与 ID、nonce 的远程来源、实际作者、各端 fetched_at、脱敏错误及用户批准范围。推荐分别记录：
+
+- read_chatgpt、write_chatgpt、read_codex、write_codex、round_trip、freshness、approval_provenance。
+- 每项 status 取 not_run / passed / failed / blocked，附 evidence_urls 与 reason。初始全部 not_run，不伪造布尔 true。
+- 工具未显示原始 HTTP 回执时记录宿主实际提供的内容；不能编造 request ID、scope 或服务端时间。
+
+E0 整体通过要求已授权的双向读写及 freshness 有远程证据；批准来源单独决定后续任务执行是否需要用户 GitHub 批准。失败时只使用预填 Issue 页面或用户明确让 Codex 发布的人工降级，并写明 ChatGPT 写路径未打通；是否接受降级由用户确认。不能以“可安装 CLI”或“本地 mock 成功”替代任何跨端项。
+
+实验结果归档建议 docs/experiments/E0/<experiment_id>.md，仅保存允许公开的最小证据；私人测试项目的数据保存在其自身仓库，不上传到 Public GACP。该目录和实验记录在本轮未创建。授权入口与准入顺序以 [冻结报告](PHASE_1_FINALIZATION.md) 为准。
