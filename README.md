@@ -562,7 +562,7 @@ The current design prioritizes GitHub as the shared persistence layer and avoids
 
 ### Can I install GACP today?
 
-Not yet. The protocol and design artifacts are available for review, but there is no released installation package.
+An unreleased P2.0/P2.1 preview can be built locally with `npm ci`, `npm test`, and `npm pack`. Install the resulting tarball in a separate directory and run `gacp doctor`. It is not publicly published, and task execution is disabled. See [first-batch report](docs/P2_FIRST_BATCH_REPORT.md).
 
 ### Are the JSON examples real tasks?
 
