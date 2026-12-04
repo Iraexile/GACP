@@ -1,6 +1,6 @@
 # GACP 协议草案
 
-协议：`gacp/v1`；规范草案：`0.1.0-draft`；日期：2026-11-24。MUST/SHOULD/MAY 分别表示必须/建议/可选。尚无通过一致性验收的实现。
+协议：`gacp/v1`；规范草案：`0.2.0-draft`；日期：2026-12-04。MUST/SHOULD/MAY 分别表示必须/建议/可选。尚无通过一致性验收的实现。
 
 ## 1. 范围与版本
 
@@ -25,7 +25,7 @@
 
 Issue Front Matter 式定义使用唯一的 fenced JSON 块，以前置 `<!-- gacp:task -->` 标记。事件评论使用 `<!-- gacp:event -->` + 单个 fenced JSON。普通文字、外部 Issue、标签变化不构成执行授权。源字段由 GitHub 返回的身份和时间核对，不能相信正文自报的 actor。
 
-纳入哈希的任务定义字段编辑会改变 definition_sha256（固定 15 个字段经 RFC8785 JCS 后对 UTF-8 字节求 SHA-256，完整纳入/排除表及测试向量见 [DEFINITION_HASH](docs/DEFINITION_HASH.md)），已有批准立即失效；标题同步变化也要求重新确认。未实现规范化库前不能声称哈希互通。发现删除/编辑既有事件导致链断裂 MUST 停止写入并报告 INTEGRITY_ERROR。GitHub 评论可编辑和删除，协议不能提供防仓库管理员篡改的密码学保证。
+纳入哈希的任务定义字段编辑会改变 definition_sha256（固定 15 个字段经 RFC8785 JCS 后对 UTF-8 字节求 SHA-256，完整纳入/排除表及测试向量见 [DEFINITION_HASH](docs/DEFINITION_HASH.md)），已有批准对未来执行立即失效，但不抹除过去合法事件；标题同步变化也要求重新确认。进入 task.created 后采用固定定义档案与取消/后继任务机制，详见语义附录 S01–S03。未实现规范化库前不能声称哈希互通。发现删除/编辑既有事件导致链断裂 MUST 停止写入并报告 INTEGRITY_ERROR。GitHub 评论可编辑和删除，协议不能提供防仓库管理员篡改的密码学保证。
 
 ## 3. 对象
 
@@ -43,7 +43,7 @@ Schema 见 schemas/gacp-v1.schema.json；Markdown 对象仅把 Front Matter 解�
 
 ## 4. 任务状态机
 
-初始定义状态 proposed（revision=0，无执行许可）。
+初始定义状态 proposed（revision=0，无执行许可）。ready 批准到期不新增状态；当前执行门禁关闭，按语义附录 S03 取消后新建关联后继任务重新批准，不允许 ready→ready 续批。
 
 | 起点 | 事件 | 终点 | 条件/操作者 |
 |---|---|---|---|
@@ -53,7 +53,7 @@ Schema 见 schemas/gacp-v1.schema.json；Markdown 对象仅把 Front Matter 解�
 | claimed | task.started | running | 当前凭据持有者；独立工作分支；权限和上下文检查完成 |
 | ready/claimed/running | task.blocked | blocked | 正常由持有者记录原因；ready 仅限审批者携有效 orphan_claim 证据冻结孤儿领取，禁止静默重领 |
 | running | result.published | verifying | 结果固定 SHA 可远程读取，不代表测试通过 |
-| running | task.failed | failed | 执行失败，保留部分结果与错误 |
+| running | task.failed | failed | 执行失败，保留部分结果与错误；到期后允许停止性记录 |
 | verifying | verification.passed | done | 验收条件全部有证据；指定验证者确认 |
 | verifying | verification.failed | failed | 记录失败、证据和后续建议 |
 | blocked/failed/done | task.reapproved | ready | 审批者批准新 attempt（旧值+1），撤销旧 attempt 的后续写权 |
@@ -79,7 +79,7 @@ Issue PATCH 没有在本次官方接口核查中建立可依赖的 compare-and-s
 
 创建成功→回读 ref 与 claim→重新读取当前批准/任务链→追加 claimed 事件→回读确认后才执行。创建响应超时先读取准确 ref 并匹配 operation_id；不盲目新建其他 attempt。分支凭据长期保留作为每次 attempt 的回执，不自动过期或删除。崩溃后同一实际执行者可恢复同 operation_id/execution_id，但必须先确认没有同身份活跃实例；领取 ref 不解决同持有者双活。换执行者必须人工确认前者停止、批准新 attempt。若已创建 ref 却仍为 ready，审批者先以 orphan_claim 固定证据发布 task.blocked，再 reapproved。旧执行者发布结果时必须校验当前 attempt，过期结果仅记录为 orphan evidence，不能改变状态。
 
-按 GitHub comment ID 升序读取全量分页事件；每个状态事件核对前序/revision/批准/凭据。同前序出现多个不同合法候选视为冲突，不按最后写入获胜；停止领取/执行/投影，交审批者追加 conflict.resolved 观测记录，列出候选与选中 event，恢复链。冲突涉及仍运行执行者时先人工停止，再批准新 attempt。不存在伪造候选即可由外部用户拒绝服务：未授权事件不进入合法候选集合，只记录审计。
+按 GitHub comment ID 升序读取全量分页事件；每个状态事件核对前序/revision/批准/凭据。同前序出现多个不同合法候选视为冲突，不按最后写入获胜；停止领取/执行/投影，交审批者追加 conflict.resolved 观测记录，列出完整候选与选中 event，按语义附录 S04 的首个有效裁决、水位和失效后代算法恢复链。冲突涉及仍运行执行者时先人工停止，再批准新 attempt。不存在伪造候选即可由外部用户拒绝服务：未授权事件不进入合法候选集合，只记录审计。
 
 项目策略变更、定义变更和取消可能与领取并发，因此必须在每个执行阶段重读；此设计减少覆盖，不承诺分布式跨对象事务。并发机制仍是实现阶段的高优先级验证门槛。
 
@@ -112,3 +112,9 @@ approval.scope 必须是受审策略的子集，approval.attempt 必须与批准
 verification 的 result 引用必须等于当前 attempt 发布的结果；verified_by 必须是指定 reviewer，测试证据与时间先后单独核实。结果 change_type=code 至少关联 commit/PR，其他类型必须填写 no_code_reason。failed 可包含 exit_code=0 的验收断言失败，但必须有失败证据。Markdown 正文只补充可读说明，不能扩大结构化授权。
 
 本次只完成设计离线校验。ChatGPT 写入是独立早期实验，必须真实 ChatGPT 会话发起写请求、GitHub 产生远程对象、Codex 独立回读；见 [实验方案](docs/CHATGPT_WRITE_EXPERIMENT.md)。不得由本地模拟、Codex 代写或工具清单替代。
+
+## 11. Phase 1-C 规范性收口
+
+[PROTOCOL_SEMANTICS](docs/PROTOCOL_SEMANTICS.md) 规定历史有效性与当前门禁、定义档案/后继任务、批准到期、恢复接管、确定性冲突裁决、固定 policy/context 信任链、raw Git blob 及路径/glob；其补充不改变 §4 的 11 行状态机。已进入历史的 task 定义不可原地修订，缺证据旧数据不能静默升级。
+
+产品需求见 [PRODUCT_REQUIREMENTS](PRODUCT_REQUIREMENTS.md)，工作区见 [WORKSPACE_SPEC](WORKSPACE_SPEC.md)，每项实现门槛见 [TRACEABILITY](docs/TRACEABILITY.md)。Schema 文件标题保留其原始 0.1.0-draft 结构来源；当前规范修订为 0.2.0-draft，wire 仍为 gacp/v1 / 1.0.0。原 Schema 与哈希向量原字节保留；语义收紧的取舍与待批准状态见 [ADR-0001](docs/adr/0001-preserve-v1-recovery.md)。

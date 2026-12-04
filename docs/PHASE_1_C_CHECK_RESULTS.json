@@ -1,0 +1,98 @@
+{
+  "date": "2026-12-04",
+  "timezone": "Asia/Tokyo",
+  "baseline": "585d162dcf9fd44a17a34ba0b025770ce40c7d87",
+  "scope": "Phase 1-C offline design verification only",
+  "libraries": {
+    "jsonschema": "4.25.1",
+    "rfc8785": "0.1.4",
+    "attrs": "26.1.0",
+    "referencing": "0.37.0",
+    "rpds-py": "2026.9.1",
+    "jsonschema-specifications": "2025.9.1"
+  },
+  "validator": "Draft202012Validator; explicit datetime/HTTPS URI assertions",
+  "meta_schema": "passed",
+  "schema_cases": {
+    "total": 50,
+    "positive": 26,
+    "negative": 24,
+    "mismatches": []
+  },
+  "hash_vectors": {
+    "positive": 24,
+    "negative": 7,
+    "positive_mismatches": [],
+    "negative_mismatches": []
+  },
+  "not_run": [
+    "SEM01-SEM14 runtime semantic scenarios",
+    "WS01-WS06 workspace scenarios",
+    "Git Ref C01-C13 concurrency",
+    "E0 ChatGPT write and independent Codex readback",
+    "CLI/Skill/Hooks/automation",
+    "two-project and fresh-session product acceptance"
+  ],
+  "limitations": [
+    "One-off temporary audit, not a shipped validator or full RFC conformance certification",
+    "ChatGPT repository reading is user-reported real-plugin evidence; not independently reenacted in this Codex session"
+  ],
+  "independent_node_check": {
+    "vectors": 24,
+    "mismatches": 0,
+    "scope": "One-off ECMAScript serializer + node crypto; no shipped implementation"
+  },
+  "structure": {
+    "object_kinds": 8,
+    "event_variants": 15,
+    "state_table_rows": 11,
+    "hash_included": 15,
+    "hash_excluded": 5,
+    "task_field_coverage": "matched",
+    "requirements_mapped": 13,
+    "semantic_scenarios": 14,
+    "workspace_scenarios": 6,
+    "broken_relative_links": 0,
+    "json_files_parsed": 7,
+    "local_file_count": 29,
+    "state_transition_from_to": "all 11 rows match Schema"
+  },
+  "file_inventory": [
+    "CAPABILITY_MATRIX.md",
+    "GLOSSARY.md",
+    "PHASE_0_1_REVIEW.md",
+    "PRODUCT_REQUIREMENTS.md",
+    "README.md",
+    "SPEC.md",
+    "WORKSPACE_SPEC.md",
+    "docs/ACCEPTANCE_PLAN.md",
+    "docs/ARCHITECTURE.md",
+    "docs/CHATGPT_WRITE_EXPERIMENT.md",
+    "docs/DEFINITION_HASH.md",
+    "docs/DESIGN_CHECK_RESULTS.json",
+    "docs/GIT_REF_CONCURRENCY_PLAN.md",
+    "docs/PHASE_1_C_CHECK_RESULTS.json",
+    "docs/PHASE_1_C_REVIEW.md",
+    "docs/PHASE_1_FINALIZATION.md",
+    "docs/PHASE_1_READINESS_CHECKS.json",
+    "docs/PHASE_2_IMPLEMENTATION_PLAN.md",
+    "docs/PROTOCOL_EXAMPLE.md",
+    "docs/PROTOCOL_SEMANTICS.md",
+    "docs/RESEARCH.md",
+    "docs/TRACEABILITY.md",
+    "docs/VERIFICATION.md",
+    "docs/adr/0001-preserve-v1-recovery.md",
+    "schemas/README.md",
+    "schemas/gacp-v1.schema.json",
+    "schemas/vectors/definition-sha256.json",
+    "schemas/vectors/hash-inputs.json",
+    "schemas/vectors/schema-cases.json"
+  ],
+  "unchanged_repository_blobs": {
+    "schemas/gacp-v1.schema.json": "a53e865466931de525d5aeea9d94f7d169329480",
+    "schemas/vectors/definition-sha256.json": "240ed1c021c06b2092b6e4c3ce069309a773a82f",
+    "schemas/vectors/hash-inputs.json": "d251e0bc2981c7bd704c762336690e9917d3e66f",
+    "schemas/vectors/schema-cases.json": "d9508b05fa4755fee260ef62688fc42b4182ad40"
+  },
+  "blob_comparison": "git ls-files -s and git hash-object matched all four original artifacts"
+}

@@ -6,7 +6,7 @@
 
 一个可安装、可初始化、可跨项目复用的本地协议工具；GitHub 是持久协作层。core/CLI 不依赖 ChatGPT、Codex、ChatGPT Work、厂商聊天存档、特定 IDE 或模型服务。Agent 仍在原有聊天/代码工作流使用受授权工具或可选 Skill。无独立账号、第二套任务数据库、付费系统、Dashboard、常驻后台或默认多 Agent 编排。
 
-下列路径和命令是待 1-C 确认的最小提案，不伪称现有 WORKSPACE_SPEC 内容。工具包用单仓、单 npm 分发包；内部按模块隔离，先不引入 monorepo 服务群。
+本轮新建的 [WORKSPACE_SPEC](../WORKSPACE_SPEC.md) 已给出待批准的最小路径与检索契约；实现必须以该契约及 [PROTOCOL_SEMANTICS](PROTOCOL_SEMANTICS.md) 为准，不补造过去的验收记录。工具包用单仓、单 npm 分发包；内部按模块隔离，先不引入 monorepo 服务群。
 
 ## 工程分批与完成条件
 
@@ -37,20 +37,21 @@ transport 负责 REST 分页、准确 URL/节点读取、限流/重试、权限�
 
 Git adapter 使用参数数组；代理只读诊断/显式进程级选项，禁止自动修改全局 Git 配置。Issues 列表排除 PR；恢复不只依赖检索索引。默认 sync 协调协议数据，不发现任务就自动运行 shell。
 
-## 3. 项目工作区与导航检索（C02 待确认）
+## 3. 项目工作区与导航检索（Phase 1-C 候选已定义）
 
 建议受跟踪目录：
 
 - .gacp/project.json：repo ID/版本与受审权限策略。
 - .gacp/context.md、decisions/、results/：现有协议位置保持。
+- .gacp/definitions/<task-uuid>/<hash>.json：固定 Issue 定义证据，仅供历史验证，不保存任务状态。
 - .gacp/STATUS.md：带来源 commit/comment 水位的派生快照；可删除重建。
 - .gacp/README.md：面向人和 Agent 的短导航入口，链接背景、决策、任务、最近结果；不保存另一份可编辑 task status。
 
-本地机器目录建议通过 git rev-parse --git-common-dir 后的独立 gacp-local/<repo-id>/<worktree-key>/ 存放 outbox/cache/index；经显式用户缓存目录 override 时仍绑定 host/repo ID/工作树。不能从假设 .git 永远是目录推导路径（worktree 的 .git 可能是文件）。state/outbox 为非权威待发回执，不能公开提交；init 不默认覆盖 AGENTS.md/.gitignore/用户文档。
+本地机器目录建议通过 git rev-parse --git-common-dir 后的独立 gacp-local/github.com/<repo-id>/<worktree-key>/ 存放 outbox/cache/index；经显式用户缓存目录 override 时仍绑定 host/repo ID/工作树。不能从假设 .git 永远是目录推导路径（worktree 的 .git 可能是文件）。state/outbox 为非权威待发回执，不能公开提交；init 不默认覆盖 AGENTS.md/.gitignore/用户文档。
 
-导航从受审入口与 allowlisted 文件出发：路径/标题/标签/显式关系检索，返回引用、固定 SHA 和 freshness。第一版使用可重建 JSON 索引或直接扫描；不引入向量服务/全局任务库。Issue 实时状态仍直读 GitHub；缓存只读时标 stale，不能用于新领取/批准。排除 secrets、模型、数据集、链接越界；不跟随符号链接逃出根。每项目索引隔离，新 repo/fork 不能复用原 task/approval/outbox。
+导航从受审入口与 allowlisted 文件出发：路径/标题/正文文字/显式关系检索，返回引用、固定 SHA 和 freshness。第一版使用可重建 JSON 索引或直接扫描；不引入向量服务/全局任务库。Issue 实时状态仍直读 GitHub；缓存只读时标 stale，不能用于新领取/批准。排除 secrets、模型、数据集、链接越界；不跟随符号链接逃出根。每项目索引隔离，新 repo/fork 不能复用原 task/approval/outbox。
 
-是否自动生成首页、索引是否持久化、检索返回预算等在 WORKSPACE_SPEC 冻结；当前没有实现，不声称导航完备。
+首页非覆盖生成、可重建本地索引、默认 20 条返回及读取预算已在 WORKSPACE_SPEC 定义为待审候选；当前没有实现，不声称导航完备。
 
 ## 4. Agent Skills 与适配器
 
@@ -85,3 +86,5 @@ publish 流程按现 SPEC 分阶段：准备证据→脱敏→commit/push→固�
 | 安装/恢复 | Windows 干净安装、非交互、断网重试、升级/卸载不损数据 | 包版本、日志脱敏、复现步骤及限制 |
 
 发布状态分开报告协议/CLI/Skill/同步/导航/ChatGPT read/write/新会话/多项目/事件驱动。不以“脚本能运行”代替闭环；E0 只证明通信、不证明执行或自动同步。测试预算和账户访问在实际启用前明确。
+
+Phase 1-C 的 PR01–PR13、SEM01–SEM14、WS01–WS06 与模块映射见 [TRACEABILITY](TRACEABILITY.md)。ready 到期/定义变化按 ADR-0001 的后继任务机制，不能自行扩展现有状态机；同定义 blocked/failed/done 才 reapproved。以上是实现约束，不是启动授权。

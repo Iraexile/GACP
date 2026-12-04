@@ -1,6 +1,6 @@
 # 架构设计提案
 
-状态：待审核；下列组件除 GitHub 与现有授权工具外均未实现。2026-12-04 补充：GACP 保持 Agent-neutral，不依赖 ChatGPT Work；用户继续使用原有 ChatGPT/Codex 界面，厂商适配仅位于边缘层。
+状态：总体架构已获用户认可；Phase 1-C 新语义与工作区契约等待最终批准；下列组件除 GitHub 与现有授权工具外均未实现。2026-12-04 补充：GACP 保持 Agent-neutral，不依赖 ChatGPT Work；用户继续使用原有 ChatGPT/Codex 界面，厂商适配仅位于边缘层。
 
 ## 数据与控制边界
 
@@ -36,13 +36,13 @@ GitHub 是共享持久层，ChatGPT 会话不是副本数据库。没有数据�
 
 ## 技术选择
 
-建议 TypeScript + Node LTS，编译产物作为单个 npm 包；理由是 Windows/跨平台进程和路径处理统一、JSON Schema/Ajv 生态成熟、可共享 MCP/CLI 类型。初始 PATH 检查仅发现 Node，后续离线校验找到了桌面捆绑 Python；运行时探测不是选择单一厂商的理由。Python 仍是合理备选，但不同时维护两个 SDK。最低 Node 版本要在实现阶段依目标 LTS 与依赖兼容矩阵确定。
+已认可 TypeScript + Node LTS，编译产物作为单个 npm 包；理由是 Windows/跨平台进程和路径处理统一、JSON Schema/Ajv 生态成熟、可共享 MCP/CLI 类型。初始 PATH 检查仅发现 Node，后续离线校验找到了桌面捆绑 Python；运行时探测不是选择单一厂商的理由。本轮不重新打开语言选择，不同时维护两个 SDK。最低 Node 版本要在实现阶段依目标 LTS 与依赖兼容矩阵确定。
 
 拟用成熟 JSON Schema validator（如 Ajv 2020 模式）和 RFC8785 canonicalizer，不自行实现通用解析器/加密库。Markdown 元数据用安全 YAML 子集解析，禁用自定义类型；Issue 直接 JSON，避免 YAML 类型歧义。依赖版本和许可证在编码时固定并核实；本阶段未安装项目运行依赖；仅在临时目录下载固定版本的离线设计校验库，未加入项目依赖。
 
 Git 使用参数数组调用；不用 shell 拼接、不依赖 bash、避免 Windows 命令行秘密参数。GitHub REST 由一层 transport 封装；认证优先现有 GitHub App/MCP 或 gh auth（如用户已安装），独立使用 fine-grained token 是备选；gh 不作为强制依赖。凭证存 OS/宿主凭证设施，不写项目配置、不写 outbox、不在诊断中枚举环境变量。
 
-最小权限分离：只读者 Metadata/Contents/Issues/PR read；任务发布 Issues write；执行/结果发布另需 Contents write、必要 PR write；Actions 仅选择所需 job 权限，不需管理员。项目规则可能限制领取 ref；doctor 必须报告并停止，不自动修改规则。协议仓库当前连接返回 admin 不是工具运行的权限要求。
+最小权限分离：只读者 Metadata/Contents/Issues/PR read；任务草稿发布 Issues write；完整 task.created 的固定定义档案还需具备 Contents write 的受信发布者补齐；执行/结果发布另需 Contents write、必要 PR write；Actions 仅选择所需 job 权限，不需管理员。项目规则可能限制领取 ref；doctor 必须报告并停止，不自动修改规则。协议仓库当前连接返回 admin 不是工具运行的权限要求。
 
 ## CLI 接口设计（不是可执行命令）
 
@@ -50,7 +50,7 @@ Git 使用参数数组调用；不用 shell 拼接、不依赖 bash、避免 Win
 
 sync 默认读取/协调待发协议数据，不自动执行新任务；执行需批准+领取。report 先保存真实证据再发布；dry-run 不领取、不建 Issue、不推送。失败返回非零、机器错误码和可操作原因；“无新任务”是成功空结果。具体退出码表待实现确定。
 
-拟定分发：npm 全局安装版本固定的包；一份 Skill 安装到官方用户级 ~/.agents/skills/gacp-sync（Windows 为 %USERPROFILE%\.agents\skills\gacp-sync），或后续作为插件分发。不是每项目复制 Skill；项目仅维护 .gacp 配置与少量 AGENTS.md 发现说明。升级须显式并显示版本/变更；目前没有可安装包或 Skill。
+拟定分发：npm 全局安装版本固定的包；一份 Skill 安装到官方用户级 ~/.agents/skills/gacp-sync（Windows 为 %USERPROFILE%\.agents\skills\gacp-sync），或后续作为插件分发。不是每项目复制 Skill；项目仅维护 .gacp 配置；AGENTS.md 发现说明可选且不由 init 自动覆盖。升级须显式并显示版本/变更；目前没有可安装包或 Skill。
 
 ## 同步触发的四个层次
 
@@ -79,4 +79,6 @@ sync 默认读取/协调待发协议数据，不自动执行新任务；执行�
 
 ## 冻结与实施入口
 
-[本轮冻结报告](PHASE_1_FINALIZATION.md) 记录缺失的产品/工作区契约与待确认语义；[工程计划](PHASE_2_IMPLEMENTATION_PLAN.md) 给出 core、CLI、工作区导航、Agent Skills、恢复和分发的分批验收。二者是待批准计划，不改变现有协议的权威来源。
+[Phase 1-C 收口报告](PHASE_1_C_REVIEW.md) 记录本轮新交付和待批准取舍；[原冻结报告](PHASE_1_FINALIZATION.md) 保留历史缺口记录；[工程计划](PHASE_2_IMPLEMENTATION_PLAN.md) 给出 core、CLI、工作区导航、Agent Skills、恢复和分发的分批验收。二者是待批准计划，不改变现有协议的权威来源。
+
+产品契约见 [PRODUCT_REQUIREMENTS](../PRODUCT_REQUIREMENTS.md)，受跟踪文件/机器数据/初始化/导航契约见 [WORKSPACE_SPEC](../WORKSPACE_SPEC.md)。固定定义档案是 Issue 定义的历史证据，不是第二任务库；当前门禁与历史有效性分离，具体恢复与信任算法见 [PROTOCOL_SEMANTICS](PROTOCOL_SEMANTICS.md)。Research Studio 仅作为可选边缘 Adapter 读取已有对象，未确认 Idea 留在上层应用。Hooks/后台调度不是 MVP 硬依赖。

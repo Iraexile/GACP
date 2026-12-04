@@ -1,6 +1,6 @@
 # definition_sha256 规范与一致性向量
 
-协议 gacp/v1；schema_version=1.0.0；规范草案 0.1.0-draft。本文是 SPEC 的规范性附录；与 Schema 同一版本，不另建版本号。
+协议 gacp/v1；schema_version=1.0.0；规范草案 0.2.0-draft（算法与 0.1.0-draft 完全相同）。本文是 SPEC 的规范性附录；与 Schema 同一版本，不另建版本号。
 
 ## 完整字段表
 
@@ -57,3 +57,5 @@ GitHub Issue 标题必须与 task.title 一致，Issue 定义块外的讨论不�
 2026-11-24 使用临时目录中的 jsonschema 4.25.1（Draft202012Validator，显式日期/HTTPS URI format 检查）核对 Schema meta-schema 和 50 例；使用 rfc8785 0.1.4 + Python hashlib 生成并检查 24/7 例；再用一次性独立 ECMAScript 排序序列化与 Node crypto 核对全部 24 例规范化字节及摘要，均匹配。
 
 这是设计材料离线检查，不是可分发 GACP validator、同步脚本或完整 RFC8785 一致性认证。临时工具未纳入仓库。实现阶段应直接消费这些固定向量，并额外运行所选成熟 JCS 库的上游测试集及跨语言边界测试。不能用本结果替代 GitHub 或 ChatGPT E2E。
+
+Phase 1-C：历史 task 按 task.created 的固定定义档案重算；当前正文仅用于执行门禁对照，不代替过去定义。event.links 中的固定证据定位不改变 task 哈希字段表，且不能单独提供权限。artifact_ref 的完整原始 Git blob 字节边界见 [语义附录 S06](PROTOCOL_SEMANTICS.md)。本轮重跑结果见 [PHASE_1_C_CHECK_RESULTS](PHASE_1_C_CHECK_RESULTS.json)。

@@ -1,6 +1,6 @@
 # E0：真实 ChatGPT 写 GitHub 的独立早期实验
 
-状态：**需要用户授权，尚未执行**。这是设计最终批准后的早期准入实验，应先于 CLI/Skill/Hooks 开发投入；不延后到工具链完成后才发现产品入口不可用。本次仅交付实验方案。
+状态：**部分读取证据已报告；写入与独立回读未执行，E0 未通过**。这是可在 Phase 1-C 经单独授权开展的早期准入实验，应先于 CLI/Skill/Hooks 开发投入；不延后到工具链完成后才发现产品入口不可用。本轮保留方案并记录用户提供的新证据；不把工具清单当写入成功。
 
 ## 目标与边界
 
@@ -35,7 +35,7 @@
 
 ## 2026-12-04 冻结补充：双向通信步骤、记录与放行
 
-本方案保持用户原有 ChatGPT 与 Codex 产品入口，不依赖 ChatGPT Work，不创建新聊天前端或后台服务。入口/套餐/工具资格必须在实验当天核实；历史官方资料只作为准备信息，不能代替真实账户证据。实验本次尚未执行。
+本方案保持用户原有 ChatGPT 与 Codex 产品入口，不依赖 ChatGPT Work，不创建新聊天前端或后台服务。入口/套餐/工具资格必须在实验当天核实；历史官方资料只作为准备信息，不能代替真实账户证据。真实写入/独立回读实验尚未执行；已有仓库文件读取证据见下节。
 
 ### 最小实验范围与角色
 
@@ -78,3 +78,21 @@ E0.6 与代码执行解耦：通信探针不领取或执行任务；如另测完
 E0 整体通过要求已授权的双向读写及 freshness 有远程证据；批准来源单独决定后续任务执行是否需要用户 GitHub 批准。失败时只使用预填 Issue 页面或用户明确让 Codex 发布的人工降级，并写明 ChatGPT 写路径未打通；是否接受降级由用户确认。不能以“可安装 CLI”或“本地 mock 成功”替代任何跨端项。
 
 实验结果归档建议 docs/experiments/E0/<experiment_id>.md，仅保存允许公开的最小证据；私人测试项目的数据保存在其自身仓库，不上传到 Public GACP。该目录和实验记录在本轮未创建。授权入口与准入顺序以 [冻结报告](PHASE_1_FINALIZATION.md) 为准。
+
+## Phase 1-C 新证据登记
+
+来源：用户对审核基线 585d162dcf9fd44a17a34ba0b025770ce40c7d87 的本轮审核消息（2026-12-04 收录）。用户报告真实 ChatGPT 会话通过 GitHub 插件读取 SPEC、ARCHITECTURE、PHASE_1_FINALIZATION、PHASE_2_IMPLEMENTATION_PLAN、CHATGPT_WRITE_EXPERIMENT、GIT_REF_CONCURRENCY_PLAN、ACCEPTANCE_PLAN；repo ID=1469509149，Public，连接返回 pull=true、push=true，实际工具含 create_issue、fetch_issue、fetch_issue_comments、add_comment_to_issue。
+
+此为用户提供的跨端读取证据，Codex 未取得该 ChatGPT 会话原始调用回执；不补造工具时间、请求 ID 或 nonce。没有提供已创建的实验 Issue URL，未调用写接口，也未完成独立 Codex 回读。
+
+| 独立项 | 当前判定 | 证据边界 |
+|---|---|---|
+| 仓库文件读取 | 已验证（用户报告的真实插件读取） | 仅指定仓库/提交的文档读取，不扩展为最新评论 freshness |
+| 工具与权限发现 | 已报告实际工具、pull/push 声明 | 声明不是成功写回执 |
+| read_chatgpt（E0 新标记） | not_run | 仓库文档读取不等于独立新 nonce 回读 |
+| write_chatgpt | not_run | 需原 ChatGPT 明确授权并创建通信 Issue |
+| read_codex / write_codex | not_run | 需实际 Issue URL 及实验评论授权 |
+| round_trip / freshness | not_run | 缺新标记两端远程证据 |
+| approval_provenance | not_run | 工具确认不自动证明任务执行批准 |
+
+下一步只要求用户在原 ChatGPT 入口确认公开无害通信探针，发回 Issue URL，并明确 Codex 评论权限；不用新仓库、不开发自建 MCP、不复制 nonce 正文给另一端。本轮已提出该操作请求；在未获得真实远程定位/写权限前保持未通过。真实实验若后续完成，以独立证据报告追加，不改写本轮离线检查为跨端通过。

@@ -1,6 +1,6 @@
 # GACP v1 JSON Schema
 
-规范：gacp/v1；wire schema_version：1.0.0；设计草案：0.1.0-draft；JSON Schema 方言：2020-12。schema 的 $id 使用保留 .invalid 域作为离线标识，不是部署承诺；所有 $ref 均为文件内部引用，不需要网络解析。
+规范：gacp/v1；wire schema_version：1.0.0；当前规范草案：0.2.0-draft（Schema 文件原字节及标题保留 0.1.0-draft 结构来源）；JSON Schema 方言：2020-12。schema 的 $id 使用保留 .invalid 域作为离线标识，不是部署承诺；所有 $ref 均为文件内部引用，不需要网络解析。
 
 ## 覆盖范围
 
@@ -25,7 +25,7 @@ JSON Schema 不表达或不证明以下事项：
 - dependency 只能同项目自动调度，当前全 done；不能用未授权跨项目引用获取权限。
 - 哈希与规范化、固定 SHA 引用/文件/测试证据是否真实、时序是否合理。
 - 同一 execution_id 是否有两个活跃进程、claim ref 是否唯一且未被修改。
-- 路径必须是项目相对 POSIX 路径；拒绝绝对路径、..、越出根目录、隐藏的凭证路径及符号链接逃逸。scope.paths 使用显式路径或 / 分隔的 *、** glob；实现阶段必须固定匹配库与负例，不准扩大 scope。
+- 路径必须是项目相对 POSIX 路径；拒绝绝对路径、..、越出根目录、隐藏的凭证路径及符号链接逃逸。scope.paths 使用显式路径或 / 分隔的 *、** glob；精确定义见 PROTOCOL_SEMANTICS S07，实施必须通过其负例，不准扩大 scope。
 - 允许的 extensions 可以被读取/保存，但不能改变授权、状态机或执行范围。
 
 日期/URI format 必须启用 assertion，不允许只按注解忽略。UTC 只接受大写 Z。对象及引用的 created_at 是生产者时间；排序和身份由 GitHub 的回执元数据验证，不要求生产者时间与服务端时间完全相同。errors.details/environment 仅存脱敏白名单，不得导出全量环境。
@@ -35,3 +35,5 @@ JSON Schema 不表达或不证明以下事项：
 完整字段表和字节边界见 [DEFINITION_HASH](../docs/DEFINITION_HASH.md)。vectors 下仅有静态 JSON 测试数据，不是 CLI、测试运行器或同步程序。schema-cases 的 positive 仅表示结构合法，不表示其中占位 SHA、日期、身份、远程 URL 已通过语义或执行验收。完整静态检查结果见 [DESIGN_CHECK_RESULTS](../docs/DESIGN_CHECK_RESULTS.json)。
 
 正式实现必须实现全部语义校验后才能执行任务；当前没有可安装工具。
+
+Phase 1-C 的历史档案、策略链接、恢复与冲突算法属于语义检查，见 [规范性附录](../docs/PROTOCOL_SEMANTICS.md)。现有 50 例只测结构；无此附录要求的 links/远程证据仍可能结构有效，不能执行。Schema 与原固定向量未修改。

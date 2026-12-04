@@ -218,7 +218,10 @@ These documents distinguish implemented or verified capabilities from theoretica
 
 ### Step 5. Follow Development
 
-- [Phase 1 Finalization and Readiness](docs/PHASE_1_FINALIZATION.md) — current audit, missing decisions, and minimal Phase 1-C scope.
+- [Phase 1-C Freeze Candidate](docs/PHASE_1_C_REVIEW.md) — current decisions, evidence, and remaining approval gates.
+- [Product Requirements](PRODUCT_REQUIREMENTS.md) and [Workspace Specification](WORKSPACE_SPEC.md) — newly delivered Phase 1-C contracts.
+- [Protocol Semantics](docs/PROTOCOL_SEMANTICS.md) and [Traceability](docs/TRACEABILITY.md) — recovery rules and acceptance mapping.
+- [Phase 1 Finalization and Readiness](docs/PHASE_1_FINALIZATION.md) — historical audit at the previous baseline.
 - [Phase 2 Implementation Plan](docs/PHASE_2_IMPLEMENTATION_PLAN.md) — proposed engineering batches and acceptance gates.
 - [Phase 0/1 Review](PHASE_0_1_REVIEW.md)
 - [Acceptance Plan](docs/ACCEPTANCE_PLAN.md)
@@ -455,7 +458,7 @@ The protocol itself should not depend on a specific CLI, Skill, model, or IDE.
 
 **Current stage: Phase 1 finalization — design freeze pending**
 
-The current audit could not locate PRODUCT_REQUIREMENTS or WORKSPACE_SPEC in the inspected workspace or remote branches. Phase 1-A/1-B acceptance therefore remains unconfirmed. GACP does not require ChatGPT Work; users keep their existing ChatGPT and Codex workflows.
+Phase 1-C now supplies new PRODUCT_REQUIREMENTS and WORKSPACE_SPEC documents; these do not retroactively certify Phase 1-A/1-B acceptance. The architecture is accepted; the 0.2.0-draft semantic and workspace candidate awaits final approval. GACP does not require ChatGPT Work; users keep their existing ChatGPT and Codex workflows.
 
 | Phase | Description | Status |
 |---|---|---|

@@ -1,5 +1,7 @@
 # Phase 0/1 设计评审补充与最终审核入口
 
+> 历史审查记录：本文描述当时基线，不随本轮改写过去的验收。2026-12-04 Phase 1-C 新交付及当前决策见 [PHASE_1_C_REVIEW](docs/PHASE_1_C_REVIEW.md)。
+
 日期：2026-11-24（Asia/Shanghai）。协议 gacp/v1；wire schema_version=1.0.0；规范草案 0.1.0-draft。状态：架构方向已获用户认可，本轮补充等待最终设计批准；**不构成 Phase 2 开发授权**。
 
 ## 已收到的评审意见与落实
