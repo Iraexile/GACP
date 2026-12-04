@@ -27,7 +27,7 @@
 | D03 工作区 | W01–W06 明确路径、目录绑定、非覆盖、隔离、查询预算和失败恢复 | 本轮候选契约待批准 |
 | D04 到期/定义/恢复/冲突 | 既有状态机保持；见 ADR-0001；同 attempt 恢复不发新 started；裁决固定首个有效选择、输家后代永久失效 | **需确认后继任务取舍与冲突算法** |
 | D05 固定证据/信任/路径 | task.created 固定定义档案；来源 pin+审查链；原始 blob；保守 glob 子集和 Windows 拒绝规则 | 本轮语义收紧待批准 |
-| D06 E0 | 用户已报告真实插件读取、工具和 pull/push；真实写入/独立回读仍缺 | 需真实 ChatGPT 操作、实验评论授权；失败降级另批准 |
+| D06 E0 | 候选时仅文件读取；后续 E0.1–E0.4 核心双向通信 passed，见文末补充 | freshness / approval_provenance 仍待专项验证，完整执行未放行 |
 | D07 栈与分发 | 用户已认可 TypeScript/Node LTS/单 npm 包，不再比较替代栈 | 具体受支持 Node/依赖版本实施时核实固定 |
 | D08 许可/发布主体 | 本轮不发布包、不选商业系统 | 公开发行前所有者确认许可、包名/主体与发布权限；不阻塞设计审查 |
 
@@ -52,10 +52,16 @@
 
 SEM01–SEM14、WS01–WS06 只定义输入/允许/拒绝/恢复预期，尚无生产执行器，不能记通过。Git Ref C01–C13、双项目、全新会话、故障恢复、安装分发仍未实测。设计分支推送不计协议运行或 ChatGPT 写入验证。
 
-## E0 当前事实与停止条件
+## E0 在冻结候选提交时的事实与停止条件（历史）
 
 用户报告真实 ChatGPT GitHub 插件读取本仓库指定提交的文档，repo ID=1469509149、Public、pull=true、push=true；并报告可用 create_issue/fetch_issue/fetch_issue_comments/add_comment_to_issue。来源为本轮审核消息，未提供原始调用回执，Codex 不冒充自行见证该 ChatGPT 调用。
 
 **E0 未通过**：尚未得到真实 ChatGPT 创建的实验 Issue URL，也无独立 Codex 回读/评论及 ChatGPT 新标记回读。已请求用户在原 ChatGPT 明确授权公开通信探针并提供 URL/评论权限；不要求新仓库，不由 Codex 代写首个探针。方案及分项状态见 [CHATGPT_WRITE_EXPERIMENT](CHATGPT_WRITE_EXPERIMENT.md)。
 
 本轮交付后停止，等待对固定候选 commit 的 C06 最终确认及真实 E0 结果。进入 Phase 2 还需明确实施授权；E0 无法通过时人工降级必须由用户接受。真实 Ref C01–C13 在开放执行写路径前完成，不能提前声明通过。不自动合并或公开发行。候选 commit SHA 由最终交付及 Git 历史确定，本文不写自身 SHA，避免自引用。
+
+## 候选提交后的 E0 补充证据
+
+2026-12-04：E0.1–E0.4 已取得真实核心双向通信证据，write_chatgpt/read_codex/write_codex/read_chatgpt/round_trip 均 passed；freshness 待 E0.5，approval_provenance=not_run。此前 403 与用户安装官方 ChatGPT Codex Connector 后成功的报告均保留，未知失败元数据不补造。见 [GACP-E0-001 归档](experiments/E0/GACP-E0-001.md) 及 [后续最小方案](experiments/E0/E0_5_6_PLAN.md)。
+
+本补充仅更新实验事实，不更改 bcc798bef5130c9f8ef9f607e49df5afda5cdfa5 中的协议设计取舍或其未获最终批准的状态。原离线检查 JSON 的 not_run 是检查当时的记录，不改写为曾执行。本轮没有运行新的协议/Schema/哈希测试，也没有批准完整 GACP 执行或启动 Phase 2。

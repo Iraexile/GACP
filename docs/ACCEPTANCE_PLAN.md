@@ -44,3 +44,5 @@ Git Ref 领取采用 [C01–C13 独立并发方案](GIT_REF_CONCURRENCY_PLAN.md)
 ## Phase 1-C 补充（2026-12-04）
 
 本轮新候选的需求/模块/场景见 [TRACEABILITY](TRACEABILITY.md)，SEM01–SEM14 与 WS01–WS06 均为待实现测试，不以固定向量通过替代。ChatGPT 已有用户报告的真实插件仓库文件读取证据；上表完整任务/最新评论读取与写入闭环仍未通过。E0 可在 Phase 1-C 期间获得单独实验授权后执行，不要求先启动 Phase 2；没有实际 Issue URL/写入授权时不运行写探针。Hooks 一项为可选验收。
+
+后续 E0.1–E0.4 核心通信已通过，见 [GACP-E0-001](experiments/E0/GACP-E0-001.md)。上表中完整 GACP 任务/结果及最新评论专项验收仍未执行；探针 Issue/评论的读写成功不能替代它们。E0.5/E0.6 最小方案已准备，尚未运行。

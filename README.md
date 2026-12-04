@@ -464,7 +464,7 @@ Phase 1-C now supplies new PRODUCT_REQUIREMENTS and WORKSPACE_SPEC documents; th
 |---|---|---|
 | Phase 0 | Feasibility research and technology selection | Completed design work |
 | Phase 1 | Protocol, Schema, and architecture design | Design published; final review pending |
-| E0 | Independent ChatGPT write experiment | Pending design approval |
+| E0 | Independent ChatGPT write experiment | Core round trip passed; freshness and approval provenance pending |
 | Phase 2 | Core CLI, initialization templates, and agent Skill | Not started |
 | Phase 3 | Multi-project and reliability validation | Not started |
 | Phase 4 | End-to-end cross-agent acceptance testing | Not started |
@@ -475,7 +475,7 @@ Phase 1-C now supplies new PRODUCT_REQUIREMENTS and WORKSPACE_SPEC documents; th
 - No released GACP Skill.
 - No synchronization daemon or service.
 - No implemented GitHub Actions workflow.
-- No validated automatic ChatGPT ↔ GitHub ↔ Codex loop.
+- Core on-demand ChatGPT ↔ GitHub ↔ Codex communication is verified in [GACP-E0-001](docs/experiments/E0/GACP-E0-001.md); automatic synchronization and full protocol execution remain unverified.
 - No completed two-project isolation or fault-recovery tests.
 - No completed fresh-session recovery test.
 

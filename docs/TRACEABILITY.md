@@ -17,7 +17,7 @@
 | PR09 多项目 | SPEC §1/3；W02 | repository resolver、workspace | WS01/03/04；C12；A Python/B C++ 同工具无源码修改 | 未实现 |
 | PR10 一致性 | Schema、DEFINITION_HASH、S01–S08 | parser/schema/hash、state reducer | 50 Schema 例、24/7 哈希例；SEM01–SEM14 | 固定例本轮重跑；运行语义未实现 |
 | PR11 隐私安全 | SPEC §5；S06/S07；W05 | path/scope、artifact reader、redaction | SEM09–SEM12、WS06；无私人上下文进 Public GACP | 未实现 |
-| PR12 ChatGPT 通信 | CHATGPT_WRITE_EXPERIMENT E0.0–E0.6 | 现成 GitHub 插件；未来 transport adapter | 真实写 Issue→Codex 独立读/评论→ChatGPT 新 nonce 回读；授权另判 | 用户已报告文件读取；E0 未通过 |
+| PR12 ChatGPT 通信 | CHATGPT_WRITE_EXPERIMENT E0.0–E0.6 | 现成 GitHub 插件；未来 transport adapter | 真实写 Issue→Codex 独立读/评论→ChatGPT 新 nonce 回读；授权另判 | E0.1–E0.4 核心 round_trip passed；freshness/provenance 待验证，见 [实验归档](experiments/E0/GACP-E0-001.md) |
 | PR13 全局适配 | ARCHITECTURE；S09；PR 产品流程 | global Skill installer、Agent adapter | A/B 一次安装复用；未装 Skill 仍 CLI 可用；第三方不改 core | 未实现 |
 | OPT01 可选触发 | ARCHITECTURE 同步层次；SPEC §5 | 可选 Hooks/Actions | 独立触发/失败/权限验收；无配置不影响 MVP | 未启用，不是准入硬依赖 |
 | OPT02 高级导航 | W04/PR 非目标 | 可选检索 adapter | 另行批准才实现；不能改变任务权威 | 非 MVP |

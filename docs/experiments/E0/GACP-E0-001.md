@@ -1,0 +1,59 @@
+# GACP-E0-001：真实双向通信实验归档
+
+实验日期：2026-12-04；归档初稿同日，2026-12-05 完成（Asia/Tokyo）。关联 Phase 1-C 冻结候选：bcc798bef5130c9f8ef9f607e49df5afda5cdfa5。此为该候选后的补充证据，不修改过去的检查结果或追认设计批准。
+
+## 结论与范围
+
+真实 ChatGPT ↔ GitHub ↔ Codex 的核心双向通信 round_trip 已通过。freshness 待 E0.5 专项验证；approval_provenance 为 not_run。完整 E0 验收仍有未完成项，更不等于完整 GACP 协议执行、实时同步、自动触发、多项目、Git Ref 并发或新会话恢复通过。本实验没有执行代码任务、领取、合并或变更权限。
+
+| 项目 | 状态 | 证据来源与边界 |
+|---|---|---|
+| write_chatgpt | passed | 用户报告原 ChatGPT 插件实际创建 Issue 并 fetch_issue 回读；Codex 独立确认远程 Issue 和 A |
+| read_codex | passed | 本 Codex 会话调用 fetch_issue，从远程正文提取 A；用户此前只提供 Issue 定位 |
+| write_codex | passed | 本会话获用户明确评论授权后调用 add_comment_to_issue，返回 ID；随后远程回读全文一致 |
+| read_chatgpt | passed | 用户报告原 ChatGPT 调用 fetch_issue_comments 读回 B、作者、ID、候选 SHA；未向 ChatGPT 复制 B |
+| round_trip | passed | E0.1–E0.4 上述链条；ChatGPT 端执行证据为用户回传，Codex 不冒充直接观测其调用 |
+| freshness | not_run | 尚未做 B 之后独立新 C 的专项刷新与负例 |
+| approval_provenance | not_run | 通信评论授权不是 GACP 执行批准；同 GitHub 作者不证明实际用户确认来源 |
+
+## 稳定远程证据
+
+- 仓库：Iraexile/GACP，repository ID 1469509149，Public。
+- [Issue #2](https://github.com/Iraexile/GACP/issues/2)：ID 6790417597，标题 [E0] ChatGPT–Codex Bidirectional Communication Probe。
+- Issue 实际作者：Iraexile，GitHub user ID 259805972；GitHub created_at：2026-12-04T10:50:05Z。
+- Nonce A：`7e4b9c21-a6f3-48d5-b102-9fc83a6d527e`，来自 Issue 远程正文。
+- [Codex 验证评论](https://github.com/Iraexile/GACP/issues/2#issuecomment-7409287002)：ID 7409287002；实际作者 Iraexile，GitHub user ID 259805972。
+- Nonce B：`E0B-ace140f96f42498f4817e47a01559177`，由 Codex 独立随机生成后发布。
+- 评论内实际引用候选 SHA：bcc798bef5130c9f8ef9f607e49df5afda5cdfa5。用户报告 ChatGPT 从该评论取到了此值。
+
+Nonce 已完成盲读实验后才归档；不能用此文档作为未来 E0.5 新随机标记的输入。公开 Nonce 不是访问凭证；没有保存 token、Cookie 或私人聊天全文。
+
+## 失败与成功过程（不抹去 403）
+
+| 顺序 | 实际记录 | 证据等级 / 缺失项 |
+|---|---|---|
+| F01 安装前 | ChatGPT 写入曾返回 HTTP 403 | 用户报告；未提供准确失败时间、错误正文、请求 ID、具体 endpoint 或权限差异。均记未提供，不推断 403 根因 |
+| F02 用户操作 | 用户安装官方 ChatGPT Codex Connector | 用户报告的操作名称；未提供版本、安装 ID 或授权 scope 变更，不假设获得管理员权限 |
+| P01 安装后 | ChatGPT 原生 GitHub 插件创建 Issue #2，并 fetch_issue 回读 | 用户报告真实操作；Issue 存在和内容由 Codex 独立核实 |
+| P02 Codex 读取 | fetch_issue 返回 A、作者、创建时间；本地时钟读取后观测为 2026-12-04 10:50:45 UTC | 本会话实际工具证据；该时钟是客户端观测，不是 GitHub request 时间 |
+| P03 Codex 写入 | add_comment_to_issue 返回 7409287002；fetch_issue_comments 回读；精确评论 REST 读取确认全文一致 | 本会话实际工具证据；实际 GitHub 作者仍为 Iraexile，并非名为 Codex 的账号 |
+| P04 ChatGPT 回读 | 用户报告实际 fetch_issue_comments 返回 B、comment ID/作者/URL、created_at=null，A 与其原始写入一致 | ChatGPT 操作经用户回传；没有原始请求 ID/实际调用时间，不虚构 |
+| P05 本轮归档复核 | Codex 再读 Issue、全量评论及精确评论 REST，确认原证据仍存在 | 只读复核；不作为 E0.5，因为没有新增 C，也不是 ChatGPT 专项刷新 |
+
+结论仅为：本次账号/连接在所述安装之后成功。没有受控实验能够证明 Connector 是唯一原因或所有用户的必要条件，也不把此前 push=true 权限声明当作早已能写。失败记录不因成功而删除。
+
+## 时间字段按来源分别保留
+
+| 来源 | comment.created_at | comment.updated_at | 使用方式 |
+|---|---|---|---|
+| 用户报告的 ChatGPT fetch_issue_comments | null | 未提供 | 保留 null，不能填入其他入口的时间冒充其返回值 |
+| Codex fetch_issue_comments（原实验及本轮复核） | null | null | 本入口确实缺失字段，不推断评论没有创建时间 |
+| Codex 经 GitHub fetch 精确读取 REST /repos/Iraexile/GACP/issues/comments/7409287002 | 2026-12-04T10:51:33Z | 2026-12-04T10:51:33Z | 单列 GitHub 服务端元数据，实际返回且未替换上两行 |
+
+原回读后的 Codex 时钟工具曾返回 2026-12-04 10:51:22 UTC，早于上述服务端创建时间；两时钟不一致，原因未验证。不得用它计算传输延迟或证明事件时间顺序；远程 ID/精确正文一致性才是此次回读的直接证据。ChatGPT 的精确 fetched_at 未提供，不能补造。
+
+## 未证明的事项与下一步
+
+Issue 和评论是通信探针，不是完整 gacp/v1 task/approval/event/result 对象；没有验证 task.created 定义档案、哈希绑定、policy 信任链或执行权限。GitHub author=Iraexile 只证明 API 记录主体，不能区分本人手写与被委派的工具代写。
+
+后续最小方案见 [E0.5 / E0.6](E0_5_6_PLAN.md)。本轮仅归档，不追加 C 或批准探针、不编辑或关闭原 Issue/评论。设计仍待用户最终确认；Phase 2 未启动。

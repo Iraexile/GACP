@@ -11,12 +11,12 @@
 | 当前连接声明 push 权限 | 已验证 | get_repo.permissions.push=true | 权限声明不等于写入实测；发布见远程交付记录 |
 | Git clone 公共仓库 | 已验证 | 本地 clone 成功，提示 empty repository | 不证明 Git push 鉴权 |
 | GitHub Issue/评论/PR/refs API | 已验证 | 官方接口文档已核实；当前工具清单含 create_issue/update_issue/create_pull_request | 本阶段未创建测试任务，未验证协议状态机 |
-| ChatGPT 按需读取 GitHub | 已验证 | 2026-12-04 用户报告真实 ChatGPT 插件读取 585d162 的指定规范文件，repo ID 1469509149 / Public | 用户报告证据，原始调用回执未提供；最新 nonce/Issue 评论读取仍未测 |
-| ChatGPT 读取 Issue 与结果评论 | 需要用户授权 | 需检查实际工具是否能 fetch issue/comments；代码检索不保证覆盖任务评论 | 若只能读文件，读取已发布结果文件及带水位摘要；实时状态须直读 Issue |
-| ChatGPT 原生 GitHub 入口发布任务 | 需要用户授权 | 本轮用户报告 ChatGPT 实际具备 create_issue/fetch_issue/fetch_issue_comments/add_comment_to_issue，pull/push=true | 尚未调用写接口；需明确探针授权、真实创建及独立 Codex 回读，E0 未通过 |
+| ChatGPT 按需读取 GitHub | 已验证 | 用户报告真实 ChatGPT 插件读取指定规范文件及 E0 评论；Codex 独立确认远程对象 | 限本账号/仓库连接；freshness 专项仍待验证 |
+| ChatGPT 读取通信 Issue/评论 | 已验证 | E0.4 用户报告实际 fetch_issue_comments 读回新 B、评论 ID/作者/URL；没有复制 B | 仅通信评论，不是完整 GACP result；该入口 created_at=null |
+| ChatGPT 原生 GitHub 入口创建探针 Issue | 已验证 | E0.1 用户报告原生插件创建 Issue #2，Codex 独立回读 A；此前 403、安装 Connector 后成功均归档 | 仅探针 Issue 写入；完整 GACP task/approval 发布与执行仍未验证 |
 | ChatGPT 自定义远程 MCP 写工具 | 需要用户授权 | [O2] 文档支持适用工作区写工具，当前页面列 Business/Enterprise/Edu；Pro 自定义 MCP 为 read/fetch | 账号资格、管理员策略、OAuth/工具开关和实际写入均待验证 |
 | GitHub 官方托管 MCP | 已验证 | [G1/G2] 核实托管端点和工具集配置存在 | 尚未在用户 ChatGPT 中连接；不能把 MCP 存在等同写通 |
-| 免自建服务器的 ChatGPT 写入路线 | 理论可行 | 先检查原生插件，再测试官方托管 GitHub MCP [O2/G2] | OAuth host 支持、工作区权限未验证；不承诺直接兼容 |
+| 免自建服务器的 ChatGPT 写入路线 | 已验证 | 本账号通过现成插件完成 E0.1–E0.4 核心通信；用户报告安装官方 ChatGPT Codex Connector 后写入成功 | 不推广为所有账号保证；未证明安装是唯一因果条件，也未测官方托管 MCP |
 | 自建轻量 MCP 适配器 | 理论可行 | 只在已有入口确实无法满足、且目标账号具备 MCP 写能力时考虑 | 不是默认组件；不能突破套餐或平台限制；本阶段不实现 |
 | 任意个人账号零配置 ChatGPT 写入 | 当前不可行 | 没有账号/入口级实测依据，且 [O2] 存在明确资格限制 | 降级为 GitHub 新建 Issue 页面，或已授权 Codex 发布 |
 | 仓库更新自动改变已有 ChatGPT 对话 | 当前不可行 | [O1] 按需获取，不代表推送聊天上下文 | 用户再提问并真实取数；附 fetched_at/source revision |
@@ -35,8 +35,10 @@
 | 新会话仅凭 GitHub 恢复 | 理论可行 | 仓库上下文 + Issue + 决策 + 结果，不依赖 transcript | 需真正全新会话验证 |
 | 敏感信息零泄漏的无条件保证 | 当前不可行 | 无检测器可对任意内容保证零泄漏 | 最小公开内容、白名单、人工审查、拒绝上传凭证/权重/原始聊天 |
 
-官方来源的完整链接及适用边界见 [调研报告](docs/RESEARCH.md)。本矩阵没有任何一项把完整 ChatGPT ↔ GitHub ↔ Codex 闭环标记通过。
+官方来源的完整链接及适用边界见 [调研报告](docs/RESEARCH.md)。核心按需双向通信已通过；本矩阵没有把完整 GACP 协议执行、自动同步或实时闭环标记通过。
 
 ChatGPT 写入必须先做 [独立早期 E0 实验](docs/CHATGPT_WRITE_EXPERIMENT.md)，不能由本地模拟或 Codex 代写替代。最终设计批准不自动等于允许正式开发。
 
 2026-12-04 Phase 1-C：仅按用户本轮证据更新上述 ChatGPT 当前连接行，未重复 Phase 0 官方能力研究。完整来源边界与分项 E0 状态见 [实验登记](docs/CHATGPT_WRITE_EXPERIMENT.md)。固定 Schema/哈希本轮离线重跑见 [检查结果](docs/PHASE_1_C_CHECK_RESULTS.json)；语义/并发/新会话仍未运行。旧研究中的 Work 信息是历史平台资料，不是 GACP 依赖或 MVP 要求。
+
+E0 后续归档：[GACP-E0-001](docs/experiments/E0/GACP-E0-001.md)。五项核心通信状态 passed，freshness 和 approval_provenance 分别待验证；保留此前 HTTP 403 失败及缺失元数据，不用后来的成功覆盖失败历史。E0.5/E0.6 本轮仅准备方案。
