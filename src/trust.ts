@@ -1,10 +1,10 @@
 import { requireThat } from './errors.js';
-import { definitionHash, verifyBlob } from './hash.js';
+import { definitionHash, sha256 } from './hash.js';
 import { scopeSubset, pathAllowed, type Scope } from './path.js';
-import { validateObject } from './parse.js';
+import { parseJsonStrict, validateObject } from './parse.js';
 import type { Replay } from './state.js';
 type Obj=Record<string,any>;
-export type Evidence={task:Obj;archive:Obj;issue:{id:string;url:string;title:string};approval:Obj;policy:Obj;context:Obj;policyCommit:string;contextCommit:string;trustedPolicyCommit:string;currentPolicyCommit:string;currentContextCommit:string;authorizationReceiptVerified:boolean;claim?:Obj;result?:Obj};
+export type Evidence={task:Obj;archive:Obj;issue:{id:string;url:string;title:string};approval:Obj;policy:Obj;context:Obj;policyCommit:string;contextCommit:string;trustedPolicyCommit:string;currentPolicyCommit:string;currentContextCommit:string;currentPolicyTrusted:boolean;currentContextTrusted:boolean;policyBlob:Uint8Array;contextBlob:Uint8Array;currentPolicyBlob:Uint8Array;currentContextBlob:Uint8Array;authorizationReceiptVerified:boolean;claim?:Obj;result?:Obj};
 export function verifyEvidence(x:Evidence):void {
  for(const o of [x.task,x.archive,x.approval,x.policy,x.context,...(x.claim?[x.claim]:[]),...(x.result?[x.result]:[])])validateObject(o);
  requireThat(x.task.id===x.archive.id&&x.task.project_id===x.archive.project_id&&x.task.id===x.approval.task_id&&x.task.project_id===x.approval.project_id,'INTEGRITY_ERROR','Task/project relationship mismatch');
@@ -13,6 +13,8 @@ export function verifyEvidence(x:Evidence):void {
  requireThat(definitionHash(x.task)===h,'APPROVAL_INVALID','Task definition changed');
  requireThat(x.approval.definition_sha256===h&&x.approval.scope.project_id===x.task.project_id,'APPROVAL_INVALID','Approval binding mismatch');
  requireThat(x.context.policy_ref===x.policyCommit&&x.policyCommit===x.trustedPolicyCommit&&x.policy.project_id===x.task.project_id&&x.context.project_id===x.task.project_id,'APPROVAL_INVALID','Policy/context trust anchor mismatch');
+  requireThat(x.policyBlob instanceof Uint8Array&&x.contextBlob instanceof Uint8Array&&x.currentPolicyBlob instanceof Uint8Array&&x.currentContextBlob instanceof Uint8Array,'APPROVAL_INVALID','Raw policy/context blobs required');
+  requireThat(JSON.stringify(parseJsonStrict(Buffer.from(x.policyBlob).toString('utf8')))===JSON.stringify(x.policy),'APPROVAL_INVALID','Policy object differs from pinned raw blob');
  const policyScope:Scope={project_id:x.policy.project_id,operations:x.policy.execution_policy.allowed_operations,paths:x.policy.execution_policy.allowed_paths};
  requireThat(scopeSubset(x.approval.scope,policyScope),'INVALID_SCOPE','Approval exceeds policy');
  if(x.claim)requireThat(x.claim.task_id===x.task.id&&x.claim.project_id===x.task.project_id&&x.claim.definition_sha256===h&&x.claim.approval_id===x.approval.id&&x.claim.attempt===x.approval.attempt,'INTEGRITY_ERROR','Claim binding mismatch');
@@ -29,11 +31,11 @@ export function executionGate(x:Evidence,replay:Replay,now:string,requested:{ope
   requireThat(replay.state==='ready'||replay.state==='claimed'||replay.state==='running','APPROVAL_INVALID','Task not executable');
   requireThat(replay.attempt===x.approval.attempt,'STALE_ATTEMPT','Old attempt');
   const n=Date.parse(now);requireThat(Number.isFinite(n)&&n>=Date.parse(x.approval.approved_at)&&n<Date.parse(x.approval.expires_at),'APPROVAL_INVALID','Approval expired');
-  requireThat(x.currentPolicyCommit===x.policyCommit&&x.currentContextCommit===x.contextCommit,'APPROVAL_INVALID','Policy/context changed');
+  requireThat(sha256(x.policyBlob)===sha256(x.currentPolicyBlob)&&sha256(x.contextBlob)===sha256(x.currentContextBlob),'APPROVAL_INVALID','Current policy/context raw blob changed');
+  requireThat((x.currentPolicyCommit===x.policyCommit||x.currentPolicyTrusted)&&(x.currentContextCommit===x.contextCommit||x.currentContextTrusted),'APPROVAL_INVALID','New policy/context commit not trusted');
   requireThat(x.approval.scope.operations.includes(requested.operation),'INVALID_SCOPE','Operation outside scope');
   const policy:Scope={project_id:x.policy.project_id,operations:x.policy.execution_policy.allowed_operations,paths:x.policy.execution_policy.allowed_paths};
   requireThat(requested.paths.every(p=>pathAllowed(p,x.approval.scope,policy,policy)),'INVALID_SCOPE','Path outside scope');
   return {allowed:true,reason:'allowed'};
  }catch(e){return {allowed:false,reason:(e as Error).message};}
 }
-export function verifyRawArtifact(ref:Obj,blob:Uint8Array,mode:number):boolean { return (mode===0o100644||mode===0o100755)&&verifyBlob(blob,ref.sha256); }
