@@ -1,0 +1,9 @@
+import {GithubRead} from './github-read.js';import {GacpError} from './errors.js';
+export class GithubWrite extends GithubRead {
+ private async mutate(method:'POST'|'PATCH'|'PUT',path:string,body:unknown){if(!this.token)throw new GacpError('APPROVAL_INVALID','GitHub token required for explicit proposal publishing');const url=`https://api.github.com${path}`,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),this.timeoutMs);try{const r=await this.fetcher(url,{method,signal:controller.signal,headers:{Accept:'application/vnd.github+json','User-Agent':'gacp-proposal/0.1','X-GitHub-Api-Version':'2022-11-28',Authorization:`Bearer ${this.token}`,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new GacpError('EVIDENCE_UNAVAILABLE',`HTTP_${r.status}: ${new URL(url).pathname}`);return await r.json();}catch(e){if(e instanceof GacpError)throw e;throw new GacpError('EVIDENCE_UNAVAILABLE',`${controller.signal.aborted?'TIMEOUT':'NETWORK_UNAVAILABLE'}: ${new URL(url).pathname}`);}finally{clearTimeout(timer);}}
+ async createIssue(owner:string,repo:string,title:string,body:string){return this.mutate('POST',`/repos/${owner}/${repo}/issues`,{title,body});}
+ async updateIssue(owner:string,repo:string,number:number,body:string){return this.mutate('PATCH',`/repos/${owner}/${repo}/issues/${number}`,{body});}
+ async createRef(owner:string,repo:string,ref:string,sha:string){return this.mutate('POST',`/repos/${owner}/${repo}/git/refs`,{ref,sha});}
+ async putNewFile(owner:string,repo:string,path:string,branch:string,content:Uint8Array){return this.mutate('PUT',`/repos/${owner}/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`,{message:'Add fixed GACP task definition',content:Buffer.from(content).toString('base64'),branch});}
+ async addComment(owner:string,repo:string,issue:number,body:string){return this.mutate('POST',`/repos/${owner}/${repo}/issues/${issue}/comments`,{body});}
+}

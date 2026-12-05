@@ -8,3 +8,8 @@ export * from './references.js';
 export * from './github-read.js';
 export * from './workspace.js';
 export * from './readonly.js';
+export * from './safe-file.js';
+export * from './github-write.js';
+export * from './publish.js';
+export * from './init-full.js';
+export * from './projection.js';

@@ -27,9 +27,9 @@ Instead of relying on isolated conversations or agent-specific memory, GACP uses
 
 **Agents may change. Project knowledge should persist.**
 
-> **Project Status:** Phase 0/1 — Protocol and Architecture Design
+> **Project Status:** P2.3-A local implementation preview
 >
-> GACP is currently a design-stage project. The protocol specification and schema drafts are available, but the CLI, agent skills, synchronization tools, and end-to-end integrations have not yet been implemented or validated.
+> The protocol core and installable CLI are implemented. Task proposal publishing has local simulated coverage but no authorized real GitHub write test. Agent Skills, claim, execution, results, and automatic scheduling are not available.
 
 ---
 
@@ -456,7 +456,7 @@ The protocol itself should not depend on a specific CLI, Skill, model, or IDE.
 
 ## 📈 Project Status
 
-**Current stage: Phase 1 finalization — design freeze pending**
+**Current stage: P2.3-A proposal implementation review**
 
 Phase 1-C now supplies new PRODUCT_REQUIREMENTS and WORKSPACE_SPEC documents; these do not retroactively certify Phase 1-A/1-B acceptance. The architecture is accepted; the 0.2.0-draft semantic and workspace candidate awaits final approval. GACP does not require ChatGPT Work; users keep their existing ChatGPT and Codex workflows.
 
@@ -465,13 +465,13 @@ Phase 1-C now supplies new PRODUCT_REQUIREMENTS and WORKSPACE_SPEC documents; th
 | Phase 0 | Feasibility research and technology selection | Completed design work |
 | Phase 1 | Protocol, Schema, and architecture design | Design published; final review pending |
 | E0 | Independent ChatGPT write experiment | Core round trip, one freshness probe and discussion negative passed; approval provenance blocked |
-| Phase 2 | Core CLI, initialization templates, and agent Skill | Not started |
+| Phase 2 | Core CLI and local proposal implementation | P2.0–P2.2 preview built; P2.3-A under review; Agent Skill not started |
 | Phase 3 | Multi-project and reliability validation | Not started |
 | Phase 4 | End-to-end cross-agent acceptance testing | Not started |
 
 ### Current Limitations
 
-- No installable CLI.
+- Installable CLI is a local preview; no npm public release or real proposal write acceptance yet.
 - No released GACP Skill.
 - No synchronization daemon or service.
 - No implemented GitHub Actions workflow.
@@ -587,10 +587,32 @@ A license will be selected and published before the first public implementation 
   <br />
   Control in the hands of users.
 </p>
-# P2.2 只读预览 CLI
+# P2.2 只读预览记录（历史基线）
 
 此分支提供可安装的只读预览。Node.js 26 LTS：`npm ci && npm run build`；本地包可用 `npm pack` 后 `npm install --prefix <隔离目录> ./gacp-protocol-0.1.0.tgz` 安装。Windows 在隔离目录运行 `node_modules/.bin/gacp.cmd`；macOS/Linux 使用 `node_modules/.bin/gacp`。尚未公开发布 npm 包。
 
 命令：`gacp doctor --json`、`gacp status --json`、`gacp tasks --json`、`gacp sync --json`、`gacp init --dry-run --json`、`gacp find <文字或路径> --json`。可加 `--cwd <Git 工作树>`、`--remote <名称>`；多个 remote 必须显式选择。`init --apply` 仅创建缺失的通用 `.gacp/README.md` 导航入口，已有不同内容时拒绝覆盖；不会创建或激活项目策略。`GITHUB_TOKEN` 或 `GH_TOKEN` 可用于只读 REST 请求；无令牌时仅匿名读取公开仓库。doctor 显示认证检测状态，永不输出令牌。
 
 CLI 输出的 Issue、评论、固定 Git blob 读取结果是来源证据；`evidence_state: unverified` 和 `executable: false` 表示尚未取得可信执行批准。只读 `sync` 可在 Git 元数据下保存隔离缓存；断网时旧缓存标 `stale`、`partial`。不要把公开 Issue 作者或评论正文当成用户批准。当前不会领取、执行或发布结果。详细验收边界在源码仓库的 `docs/P2_2_READONLY_REPORT.md`。
+
+## P2.3-A 本地提案预览
+
+当前实现增加两阶段待审初始化和非执行型任务提案发布。下面的 `--publish` 仅用于经所有者明确授权的目标仓库；本分支尚未做真实远程发布验收。所有命令均不领取或执行任务。
+
+```powershell
+gacp init --dry-run --actor github:user:123 --json
+gacp init --apply --actor github:user:123 --json
+# 审查并提交 project.json 后，再以其固定 commit 生成 Context：
+gacp init --apply --actor github:user:123 --policy-commit <POLICY_SHA> --json
+# 审查并提交 Context 后，在本机核验两个固定远程 blob 并记录锚点：
+gacp review-anchors --policy-commit <POLICY_SHA> --context-commit <CONTEXT_SHA> --confirm-repo-id <REPO_ID> --json
+gacp find 'path:.gacp/' --limit 20 --offset 0 --json
+gacp find 'relation:<TASK_OR_POLICY_ID>' --json
+gacp find 'keyword' --local --json
+gacp publish-task --new-draft --title 'Example' --description 'Review a file' --acceptance 'Record the result' --actor github:user:123 --json
+gacp publish-task --file <LOCAL_DRAFT_JSON> --json
+# 仅在明确授权的测试仓库：
+gacp publish-task --file <LOCAL_DRAFT_JSON> --publish --confirm-repo-id <REPO_ID> --confirm-definition-hash <SHA256> --json
+```
+
+新草稿保存在 Git 元数据下的隔离 outbox，预览不进行远程写入。`review-anchors` 的本地确认不等于可跨机器验证的 Approval；`status/tasks` 中任何对象仍为 `executable:false`。发布不确定时会停下并要求人工核对远程对象。实际覆盖、复现和未验收项见 [P2.3-A 报告](docs/P2_3A_IMPLEMENTATION_REPORT.md)。
