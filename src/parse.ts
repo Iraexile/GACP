@@ -59,4 +59,14 @@ export function parseYamlObject(text:string): Outcome<Obj> { return attempt(()=>
   requireThat(!/(^|\s)![!\w]/m.test(text),'SCHEMA_INVALID','Custom YAML tags forbidden');
   return validateObject(doc.toJS());
 }); }
+export function parseContextBlob(bytes:Uint8Array):Obj {
+  const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+  requireThat(!text.startsWith('\uFEFF'),'SCHEMA_INVALID','Context BOM forbidden');
+  const match=/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
+  requireThat(match,'SCHEMA_INVALID','Context requires one leading YAML Front Matter block');
+  const parsed=parseYamlObject(match[1]!);
+  requireThat(parsed.ok,'SCHEMA_INVALID',parsed.ok?'':parsed.error.message);
+  requireThat(parsed.value.kind==='context','SCHEMA_INVALID','Expected context Front Matter');
+  return parsed.value;
+}
 export function assertDraftRevision(revision:string): void { requireThat(revision===DRAFT_REVISION,'VERSION_UNSUPPORTED',`Unsupported spec revision: ${revision}`); }

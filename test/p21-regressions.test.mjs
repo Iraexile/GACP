@@ -44,7 +44,7 @@ test('R3: every artifact validation call rejects wrong project, path, mode and r
 test('R4: independent cancellation and verification reject missing fixed-source / actual-author proof',()=>{
  const root=fixture('S-task.created'),cancel=fixture('S-task.cancelled');cancel.previous_event_id=root.id;cancel.revision=1;cancel.attempt=0;cancel.from_state='proposed';cancel.to_state='cancelled';
  const r=replayTask([root,cancel],{...evidence,verifyAuthorizationEvent:event=>event.event_type!=='task.cancelled'});
- assert.equal(r.state,'proposed');assert.equal(r.errors.some(e=>e.id===cancel.id&&e.code==='APPROVAL_INVALID'),true);
+ assert.equal(r.state,'proposed');assert.equal(r.errors.length,0);assert.equal(r.audit.some(e=>e.id===cancel.id&&e.code==='APPROVAL_INVALID'),true);
  const verify=fixture('S-verification.passed');
  const policy=fixture('S-project'),context=fixture('S-context'),commit=context.policy_ref;
  const resolver=(owner,repo)=>owner==='example'&&repo==='design-fixture'?verify.project_id:'github:999';
@@ -65,12 +65,12 @@ test('R5: current policy/context gate compares raw blob bytes, not only commit l
  const task=fixture('S-task');task.issue_node_id='I_fixture';task.issue_url='https://github.com/example/design-fixture/issues/1';task.definition_sha256=definitionHash(task);
  const approval=fixture('S-approval');approval.definition_sha256=task.definition_sha256;
  const policy=fixture('S-project'),context=fixture('S-context'),commit='a'.repeat(40);
- const pb=Buffer.from(JSON.stringify(policy)),cb=Buffer.from('context\n');
+ const pb=Buffer.from(JSON.stringify(policy)),cb=Buffer.from('---\n'+Object.entries(context).map(([k,v])=>k+': '+JSON.stringify(v)).join('\n')+'\n---\nBackground.\n');
  const x={task,archive:structuredClone(task),issue:{id:task.issue_node_id,url:task.issue_url,title:task.title},approval,policy,context,policyCommit:commit,contextCommit:commit,trustedPolicyCommit:commit,currentPolicyCommit:commit,currentContextCommit:commit,currentPolicyTrusted:true,currentContextTrusted:true,authorizationReceiptVerified:true,policyBlob:pb,contextBlob:cb,currentPolicyBlob:Buffer.from(pb),currentContextBlob:Buffer.from(cb)};
- const replay={state:'ready',attempt:1,revision:1,head:'x',selected:[],discarded:[],errors:[]};
+ const replay={project_id:task.project_id,task_id:task.id,definition_sha256:task.definition_sha256,approval_id:approval.id,audit:[],state:'ready',attempt:1,revision:1,head:'x',selected:[],discarded:[],errors:[]};
  const run=y=>executionGate(y,replay,'2026-11-24T12:00:00Z',{operation:'edit',paths:['src/a.ts']}).allowed;
  assert.equal(run(x),true);assert.equal(run({...x,currentPolicyBlob:Buffer.from(JSON.stringify({...policy,default_branch:'other'}))}),false);
- assert.equal(run({...x,currentContextBlob:Buffer.from('context\r\n')}),false);
+ assert.equal(run({...x,currentContextBlob:Buffer.from(cb.toString().replace('Background.','Changed.'))}),false);
  assert.equal(run({...x,policyBlob:Buffer.from('{}'),currentPolicyBlob:Buffer.from('{}')}),false,'parsed policy must be bound to the pinned raw blob');
  assert.equal(run({...x,currentPolicyCommit:'b'.repeat(40)}),true,'same raw blob content at a new reviewed commit stays valid');
  assert.equal(run({...x,currentPolicyCommit:'b'.repeat(40),currentPolicyTrusted:false}),false);

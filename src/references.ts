@@ -15,6 +15,7 @@ export function uniqueLink(o:Obj,relation:string):{project_id:string;target:stri
 export type RepositoryIdResolver=(owner:string,repo:string)=>string;
 export function verifyDefinitionArchive(task:Obj,created:Obj,blob:Uint8Array,resolveRepositoryId:RepositoryIdResolver):Obj {
   validateObject(task);validateObject(created);requireThat(task.kind==='task'&&created.kind==='event'&&created.event_type==='task.created','INTEGRITY_ERROR','Wrong objects');
+  requireThat(created.project_id===task.project_id&&created.task_id===task.id&&created.payload?.task?.project_id===task.project_id&&created.payload?.task?.id===task.id,'INTEGRITY_ERROR','task.created identity mismatch');
   const link=uniqueLink(created,'gacp.definition');
   const loc=parseFixedBlobUrl(link.target);
   requireThat(link.project_id===task.project_id&&resolveRepositoryId(loc.owner,loc.repo)===task.project_id,'INTEGRITY_ERROR','Archive URL repository identity mismatch');
@@ -28,7 +29,9 @@ export function verifyDefinitionArchive(task:Obj,created:Obj,blob:Uint8Array,res
 }
 export function verifyPolicyContextLinks(event:Obj,approval:Obj|undefined,context:Obj,policy:Obj,policyCommit:string,contextCommit:string,actualActor:string,resolveRepositoryId:RepositoryIdResolver):void {
   validateObject(event);validateObject(policy);validateObject(context);if(approval)validateObject(approval);
+  requireThat(policy.project_id===event.project_id&&context.project_id===event.project_id,'APPROVAL_INVALID','Policy/context project mismatch');
   requireThat(event.actor===actualActor,'APPROVAL_INVALID','Event actor differs from actual author');
+  if(approval)requireThat(approval.kind==='approval'&&event.payload?.approval?.id===approval.id&&event.approval_id===approval.id&&approval.project_id===event.project_id&&approval.task_id===event.task_id&&approval.definition_sha256===event.definition_sha256&&approval.attempt===event.attempt&&approval.approved_by===actualActor&&approval.actor===actualActor,'APPROVAL_INVALID','Approval/event/principal relationship mismatch');
   if(event.event_type!=='task.created'){
     const authorized=event.event_type?.startsWith('verification.')?policy.reviewers:policy.approvers;
     requireThat(Array.isArray(authorized)&&authorized.includes(actualActor),'APPROVAL_INVALID','Actual author lacks policy role');

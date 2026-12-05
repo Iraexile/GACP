@@ -1,7 +1,8 @@
 import { requireThat } from './errors.js';
 import { definitionHash, sha256 } from './hash.js';
 import { scopeSubset, pathAllowed, type Scope } from './path.js';
-import { parseJsonStrict, validateObject } from './parse.js';
+import { parseJsonStrict, parseContextBlob, validateObject } from './parse.js';
+import { isDeepStrictEqual } from 'node:util';
 import type { Replay } from './state.js';
 type Obj=Record<string,any>;
 export type Evidence={task:Obj;archive:Obj;issue:{id:string;url:string;title:string};approval:Obj;policy:Obj;context:Obj;policyCommit:string;contextCommit:string;trustedPolicyCommit:string;currentPolicyCommit:string;currentContextCommit:string;currentPolicyTrusted:boolean;currentContextTrusted:boolean;policyBlob:Uint8Array;contextBlob:Uint8Array;currentPolicyBlob:Uint8Array;currentContextBlob:Uint8Array;authorizationReceiptVerified:boolean;claim?:Obj;result?:Obj};
@@ -15,6 +16,7 @@ export function verifyEvidence(x:Evidence):void {
  requireThat(x.context.policy_ref===x.policyCommit&&x.policyCommit===x.trustedPolicyCommit&&x.policy.project_id===x.task.project_id&&x.context.project_id===x.task.project_id,'APPROVAL_INVALID','Policy/context trust anchor mismatch');
   requireThat(x.policyBlob instanceof Uint8Array&&x.contextBlob instanceof Uint8Array&&x.currentPolicyBlob instanceof Uint8Array&&x.currentContextBlob instanceof Uint8Array,'APPROVAL_INVALID','Raw policy/context blobs required');
   requireThat(JSON.stringify(parseJsonStrict(Buffer.from(x.policyBlob).toString('utf8')))===JSON.stringify(x.policy),'APPROVAL_INVALID','Policy object differs from pinned raw blob');
+  requireThat(isDeepStrictEqual(parseContextBlob(x.contextBlob),x.context),'APPROVAL_INVALID','Context object differs from pinned Front Matter');
  const policyScope:Scope={project_id:x.policy.project_id,operations:x.policy.execution_policy.allowed_operations,paths:x.policy.execution_policy.allowed_paths};
  requireThat(scopeSubset(x.approval.scope,policyScope),'INVALID_SCOPE','Approval exceeds policy');
  if(x.claim)requireThat(x.claim.task_id===x.task.id&&x.claim.project_id===x.task.project_id&&x.claim.definition_sha256===h&&x.claim.approval_id===x.approval.id&&x.claim.attempt===x.approval.attempt,'INTEGRITY_ERROR','Claim binding mismatch');
@@ -25,6 +27,7 @@ export type LocalConfirmation={task_id:string;project_id:string;definition_sha25
 export function executionGate(x:Evidence,replay:Replay,now:string,requested:{operation:string;paths:string[]},mode:'supervised'|'conditional'|'autonomous'='supervised',local?:LocalConfirmation,verifyLocal?:(receipt:LocalConfirmation)=>boolean):Gate {
  try { verifyEvidence(x);
   requireThat(!replay.conflict&&replay.errors.length===0,'INTEGRITY_ERROR','Unresolved or invalid event history');
+  requireThat(replay.project_id===x.task.project_id&&replay.task_id===x.task.id&&replay.definition_sha256===x.task.definition_sha256&&replay.approval_id===x.approval.id,'APPROVAL_INVALID','Replay identity or effective approval mismatch');
   requireThat(mode==='supervised','APPROVAL_INVALID','Automatic execution mode not enabled');
   const l=local;
   requireThat(x.authorizationReceiptVerified||(l&&verifyLocal?.(l)&&l.task_id===x.task.id&&l.project_id===x.task.project_id&&l.definition_sha256===x.task.definition_sha256&&l.attempt===x.approval.attempt&&l.risk===x.approval.risk&&l.expires_at===x.approval.expires_at&&l.actor===x.approval.approved_by&&JSON.stringify(l.scope)===JSON.stringify(x.approval.scope)),'APPROVAL_INVALID','No bound supervised confirmation or trusted approval receipt');
