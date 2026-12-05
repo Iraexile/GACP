@@ -9,6 +9,7 @@ import {createTaskDraft,previewTask,publishTask,projectIssue,definitionHash,Gacp
 
 const cases=JSON.parse(readFileSync(new URL('../schemas/vectors/schema-cases.json',import.meta.url),'utf8')).cases;
 const fixture=cases.find(x=>x.id==='S-task').instance;
+test('E1.6 isolated deleted event is rejected while archive Ref remains intact and never recreated',async()=>{const f=setup();try{const confirmation={repoId:f.w.repoId,definitionSha256:previewTask(f.w,f.input).definition_sha256};await publishTask(f.w,f.input,f.api,confirmation);const tip=await f.api.ref();f.deleteComment();await assert.rejects(publishTask(f.w,f.input,f.api,confirmation),/Recorded task.created event deleted/);assert.equal(await f.api.ref(),tip);assert.equal(f.stats().commentCalls,1);assert.equal(f.stats().createCalls,1);}finally{rmSync(f.root,{recursive:true,force:true});}});
 function setup(){
   const root=mkdtempSync(join(tmpdir(),'gacp-publish-'));
   const w={root,commonDir:root,localDir:join(root,'local'),worktreeKey:'one',remoteUrl:'https://github.com/example/design-fixture.git',repoId:123456,owner:'example',repo:'design-fixture',identityFresh:true,binding:{reviewed:true,policy_commit:'a'.repeat(40),context_commit:'b'.repeat(40)}};

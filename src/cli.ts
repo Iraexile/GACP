@@ -8,6 +8,9 @@ import {initFullPreview,initFullApply,reviewAnchors} from './init-full.js';
 import {readSnapshot,navigate,navigateFixed} from './readonly.js';
 import {createTaskDraft,previewTask,publishTask} from './publish.js';
 import {GacpError} from './errors.js';
+import {denyRealClaim,coordinateSimulation} from './claim-coordination.js';
+import {acquireProcessLock} from './process-lock.js';
+import {FileSimulationTransport} from './claim-simulation.js';
 
 const args=process.argv.slice(2);
 const command=args[0];
@@ -17,6 +20,16 @@ const json=args.includes('--json');
 const output=(x:unknown)=>console.log(json?JSON.stringify(x):JSON.stringify(x,null,2));
 
 async function main(){
+  if(command==='claim')denyRealClaim();
+  if(command==='claim-prototype'){
+    if(!args.includes('--simulation'))denyRealClaim();
+    const root=option('--local-state'),candidate=option('--file'),stateFile=option('--state');
+    if(!root||!candidate||!stateFile)throw new GacpError('SCHEMA_INVALID','claim-prototype --simulation --local-state DIR --file CANDIDATE.json --state SIMULATION_STATE.json required');
+    const c=JSON.parse(readFileSync(candidate,'utf8')),state=JSON.parse(readFileSync(stateFile,'utf8'));
+    const lock=acquireProcessLock(root,{repoId:c.repoId,taskId:c.claim.task_id,attempt:c.claim.attempt},c.claim.execution_id);
+    try{output({...await coordinateSimulation(root,lock,c,state,new FileSimulationTransport(root)),evidence:'local_simulation_only',remote_writes:0});}finally{lock.release();}
+    return;
+  }
   if(command==='--version'||command==='version'){console.log(version);return;}
   const api=new GithubRead();
   const supported=process.versions.node.startsWith('26.');

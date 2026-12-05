@@ -13,3 +13,6 @@ export * from './github-write.js';
 export * from './publish.js';
 export * from './init-full.js';
 export * from './projection.js';
+export * from './process-lock.js';
+export * from './claim-coordination.js';
+export * from './claim-simulation.js';
