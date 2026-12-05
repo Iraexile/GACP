@@ -17,4 +17,5 @@ export function definitionBytes(task: Record<string,unknown>): Buffer {
 export function definitionHash(task:Record<string,unknown>): string { return sha256(definitionBytes(task)); }
 export function hashJsonTask(text:string): Outcome<{sha256:string;canonical_utf8:string;utf8_hex:string}> { return attempt(()=>{const task=validateObject(parseJsonStrict(text));const b=definitionBytes(task);return {sha256:sha256(b),canonical_utf8:b.toString('utf8'),utf8_hex:b.toString('hex')};}); }
 export function sha256(bytes: Uint8Array):string { return createHash('sha256').update(bytes).digest('hex'); }
+export function objectSha256(value:unknown):string { const json=canonicalize(value);requireThat(typeof json==='string','INVALID_JSON','JCS serialization failed');return sha256(Buffer.from(json,'utf8')); }
 export function verifyBlob(bytes: Uint8Array, expected:string): boolean { return sha256(bytes)===expected; }

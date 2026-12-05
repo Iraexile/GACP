@@ -5,3 +5,6 @@ export * from './path.js';
 export * from './state.js';
 export * from './trust.js';
 export * from './references.js';
+export * from './github-read.js';
+export * from './workspace.js';
+export * from './readonly.js';

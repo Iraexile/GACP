@@ -1,5 +1,5 @@
 import { requireThat } from './errors.js';
-import { definitionHash, sha256 } from './hash.js';
+import { definitionHash, objectSha256, sha256 } from './hash.js';
 import { scopeSubset, pathAllowed, type Scope } from './path.js';
 import { parseJsonStrict, parseContextBlob, validateObject } from './parse.js';
 import { isDeepStrictEqual } from 'node:util';
@@ -27,10 +27,10 @@ export type LocalConfirmation={task_id:string;project_id:string;definition_sha25
 export function executionGate(x:Evidence,replay:Replay,now:string,requested:{operation:string;paths:string[]},mode:'supervised'|'conditional'|'autonomous'='supervised',local?:LocalConfirmation,verifyLocal?:(receipt:LocalConfirmation)=>boolean):Gate {
  try { verifyEvidence(x);
   requireThat(!replay.conflict&&replay.errors.length===0,'INTEGRITY_ERROR','Unresolved or invalid event history');
-  requireThat(replay.project_id===x.task.project_id&&replay.task_id===x.task.id&&replay.definition_sha256===x.task.definition_sha256&&replay.approval_id===x.approval.id,'APPROVAL_INVALID','Replay identity or effective approval mismatch');
+  requireThat(replay.project_id===x.task.project_id&&replay.task_id===x.task.id&&replay.definition_sha256===x.task.definition_sha256&&replay.approval_id===x.approval.id&&replay.approval_sha256===objectSha256(x.approval),'APPROVAL_INVALID','Replay identity or effective approval content mismatch');
   requireThat(mode==='supervised','APPROVAL_INVALID','Automatic execution mode not enabled');
   const l=local;
-  requireThat(x.authorizationReceiptVerified||(l&&verifyLocal?.(l)&&l.task_id===x.task.id&&l.project_id===x.task.project_id&&l.definition_sha256===x.task.definition_sha256&&l.attempt===x.approval.attempt&&l.risk===x.approval.risk&&l.expires_at===x.approval.expires_at&&l.actor===x.approval.approved_by&&JSON.stringify(l.scope)===JSON.stringify(x.approval.scope)),'APPROVAL_INVALID','No bound supervised confirmation or trusted approval receipt');
+  requireThat(x.authorizationReceiptVerified&&l&&verifyLocal?.(l)&&l.task_id===x.task.id&&l.project_id===x.task.project_id&&l.definition_sha256===x.task.definition_sha256&&l.attempt===x.approval.attempt&&l.risk===x.approval.risk&&l.expires_at===x.approval.expires_at&&l.actor===x.approval.approved_by&&JSON.stringify(l.scope)===JSON.stringify(x.approval.scope),'APPROVAL_INVALID','Trusted wire approval and bound local supervised confirmation both required');
   requireThat(replay.state==='ready'||replay.state==='claimed'||replay.state==='running','APPROVAL_INVALID','Task not executable');
   requireThat(replay.attempt===x.approval.attempt,'STALE_ATTEMPT','Old attempt');
   const n=Date.parse(now);requireThat(Number.isFinite(n)&&n>=Date.parse(x.approval.approved_at)&&n<Date.parse(x.approval.expires_at),'APPROVAL_INVALID','Approval expired');

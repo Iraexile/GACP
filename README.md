@@ -587,3 +587,10 @@ A license will be selected and published before the first public implementation 
   <br />
   Control in the hands of users.
 </p>
+# P2.2 只读预览 CLI
+
+此分支提供可安装的只读预览。Node.js 26 LTS：`npm ci && npm run build`；本地包可用 `npm pack` 后 `npm install --prefix <隔离目录> ./gacp-protocol-0.1.0.tgz` 安装。Windows 在隔离目录运行 `node_modules/.bin/gacp.cmd`；macOS/Linux 使用 `node_modules/.bin/gacp`。尚未公开发布 npm 包。
+
+命令：`gacp doctor --json`、`gacp status --json`、`gacp tasks --json`、`gacp sync --json`、`gacp init --dry-run --json`、`gacp find <文字或路径> --json`。可加 `--cwd <Git 工作树>`、`--remote <名称>`；多个 remote 必须显式选择。`init --apply` 仅创建缺失的通用 `.gacp/README.md` 导航入口，已有不同内容时拒绝覆盖；不会创建或激活项目策略。`GITHUB_TOKEN` 或 `GH_TOKEN` 可用于只读 REST 请求；无令牌时仅匿名读取公开仓库。doctor 显示认证检测状态，永不输出令牌。
+
+CLI 输出的 Issue、评论、固定 Git blob 读取结果是来源证据；`evidence_state: unverified` 和 `executable: false` 表示尚未取得可信执行批准。只读 `sync` 可在 Git 元数据下保存隔离缓存；断网时旧缓存标 `stale`、`partial`。不要把公开 Issue 作者或评论正文当成用户批准。当前不会领取、执行或发布结果。详细验收边界在源码仓库的 `docs/P2_2_READONLY_REPORT.md`。

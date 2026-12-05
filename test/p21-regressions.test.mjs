@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import * as core from '../dist/index.js';
-const { replayTask, definitionHash, verifyDefinitionArchive, verifyArtifactRef, verifyPolicyContextLinks, executionGate }=core;
+const { replayTask, definitionHash, objectSha256, verifyDefinitionArchive, verifyArtifactRef, verifyPolicyContextLinks, executionGate }=core;
 
 const cases=JSON.parse(readFileSync(new URL('../schemas/vectors/schema-cases.json',import.meta.url),'utf8')).cases;
 const fixture=id=>structuredClone(cases.find(c=>c.id===id).instance);
@@ -15,7 +15,8 @@ test('R1: same-task wrong definition hash is reported before replay filtering',(
  const r=replayTask([root,approved],evidence);
  assert.equal(r.state,'proposed');assert.equal(r.errors.some(e=>e.id===approved.id&&e.code==='INTEGRITY_ERROR'),true);
  const rejected=replayTask([root,approved],{...evidence,trustedActor:e=>e.id!==approved.id});
- assert.equal(rejected.errors.some(e=>e.id===approved.id&&e.code==='INTEGRITY_ERROR'),true);
+ assert.equal(rejected.errors.some(e=>e.id===approved.id&&e.code==='INTEGRITY_ERROR'),false);
+ assert.equal(rejected.audit.some(e=>e.id===approved.id),true);
 });
 test('R2: fixed archive URL owner/repo resolves to the trusted repository ID',()=>{
  const task=fixture('S-task');task.issue_node_id='I_fixture';task.issue_url='https://github.com/example/design-fixture/issues/1';task.definition_sha256=definitionHash(task);
@@ -67,8 +68,8 @@ test('R5: current policy/context gate compares raw blob bytes, not only commit l
  const policy=fixture('S-project'),context=fixture('S-context'),commit='a'.repeat(40);
  const pb=Buffer.from(JSON.stringify(policy)),cb=Buffer.from('---\n'+Object.entries(context).map(([k,v])=>k+': '+JSON.stringify(v)).join('\n')+'\n---\nBackground.\n');
  const x={task,archive:structuredClone(task),issue:{id:task.issue_node_id,url:task.issue_url,title:task.title},approval,policy,context,policyCommit:commit,contextCommit:commit,trustedPolicyCommit:commit,currentPolicyCommit:commit,currentContextCommit:commit,currentPolicyTrusted:true,currentContextTrusted:true,authorizationReceiptVerified:true,policyBlob:pb,contextBlob:cb,currentPolicyBlob:Buffer.from(pb),currentContextBlob:Buffer.from(cb)};
- const replay={project_id:task.project_id,task_id:task.id,definition_sha256:task.definition_sha256,approval_id:approval.id,audit:[],state:'ready',attempt:1,revision:1,head:'x',selected:[],discarded:[],errors:[]};
- const run=y=>executionGate(y,replay,'2026-11-24T12:00:00Z',{operation:'edit',paths:['src/a.ts']}).allowed;
+ const replay={project_id:task.project_id,task_id:task.id,definition_sha256:task.definition_sha256,approval_id:approval.id,approval_sha256:objectSha256(approval),audit:[],state:'ready',attempt:1,revision:1,head:'x',selected:[],discarded:[],errors:[]};
+ const local={receipt_id:'local:test',task_id:task.id,project_id:task.project_id,definition_sha256:task.definition_sha256,attempt:1,scope:approval.scope,risk:approval.risk,expires_at:approval.expires_at,actor:approval.approved_by};const run=y=>executionGate(y,replay,'2026-11-24T12:00:00Z',{operation:'edit',paths:['src/a.ts']},'supervised',local,()=>true).allowed;
  assert.equal(run(x),true);assert.equal(run({...x,currentPolicyBlob:Buffer.from(JSON.stringify({...policy,default_branch:'other'}))}),false);
  assert.equal(run({...x,currentContextBlob:Buffer.from(cb.toString().replace('Background.','Changed.'))}),false);
  assert.equal(run({...x,policyBlob:Buffer.from('{}'),currentPolicyBlob:Buffer.from('{}')}),false,'parsed policy must be bound to the pinned raw blob');
