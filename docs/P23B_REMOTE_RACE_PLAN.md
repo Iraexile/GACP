@@ -1,0 +1,18 @@
+# C01–C04 remote race plan and authorization checklist
+
+State: **NOT_RUN on GitHub**. `scripts/race-runner.mjs` is test-only and dry-run by default. Its explicit execution path requires a separate plan-bound authorization file, token, fixed candidate commits, per-request budgets and a fresh result file. A local loopback test of the transport and IPC barrier passed; it is not GitHub evidence.
+
+The plan JSON has `format:1`, `repository`, numeric `repo_id`, `run_id`, and 50 rounds for formal C01. Each round has a unique `id`, exact `refs/heads/gacp/experiments/concurrency/<run-id>/<round-id>` Ref, and two candidates. Candidate fields: distinct `execution_id`, `commit` SHA-1, `blob_path`, raw `blob_sha256`. Each fixed commit must contain a regular `100644` JSON blob whose raw bytes match the hash and identify repo ID, run ID, round ID, execution ID and exact Ref. The driver verifies repository ID, authenticated GitHub login, commit, tree and blob before allowing the barrier. Each child sends one POST. The parent reads the exact Ref afterward and maps its commit to the pinned candidate. No Ref update, delete or cleanup route exists.
+
+Example dry-run: `node scripts/race-runner.mjs --plan <reviewed-plan.json>`. Execution is deliberately unavailable until a reviewer provides a separate file bound to the exact plan SHA-256, repository ID, Ref prefix, actor, expiry, `max_post` and `max_get`. This file is an operational guard, **not a GACP Approval or proof of human provenance**. Keep it outside the public repository. The driver rejects custom API endpoints except explicit loopback `--local-test` and requires 50 rounds for real C01. Results are append-only JSONL in a new local file; child Journals are separate by round/candidate.
+
+| Case | Prepared behavior | Current status |
+|---|---|---|
+| C01 | 50 fresh Refs, 100 child POST requests, barrier, exact Ref readback, per-round evidence | Loopback one round PASS; GitHub NOT_RUN |
+| C02 | Existing Ref must be read, never overwritten; same identity recovered without second active execution | Local coordinator fixture PASS; remote driver extension NOT_RUN |
+| C03 | Drop observed response after actual POST; Journal intent persists; `--recover` does GET-only candidate/Ref verification | Loopback PASS; GitHub NOT_RUN |
+| C04 | Missing Ref or unavailable GET stops without declaring winner; restart can use `--recover` | Local fixture PASS; real GitHub NOT_RUN |
+
+`--recover` reads existing per-candidate intent files and exact remote Ref. It sends **zero POSTs**. An absent/moved Ref fails closed. Recovery does not confer execution authority. `node scripts/race-summarize.mjs <results.jsonl>` computes descriptive P50/P95/P99 request latency and inter-child send delta, plus winner/mismatch counts. Raw monotonic send/response times, request IDs, decisions and request counts remain in each round. Wall time is for correlation only; clocks across processes are not assumed synchronized. No real GitHub latency or throughput conclusion exists. C05–C13 and 4/8/16-client loads remain plan-only.
+
+Before any remote run, the owner must review and authorize: exact repository and numeric ID; Ref namespace and all 50 names; both fixed candidate commits/blob hashes per round; authenticated actor; GET/POST budgets including prep and recovery; expected 100 create attempts; whether any destructive cases are separately allowed; stop criteria for double winner, mismatch, rate limits, permission errors or evidence loss; retention of created Refs; and how sensitive logs remain local. The prior E1 write permission does not apply. No PUT, PATCH or DELETE is implemented by the driver. Candidate commit preparation/upload is a separate, unimplemented step requiring its own authorization and budget.
