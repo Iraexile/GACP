@@ -9,6 +9,7 @@ process.send?.({kind:'ready',executionId});
 process.on('message',async message=>{
  if(message?.kind!=='go')return;
  const fd=openSync(journal,'wx',0o600);try{writeFileSync(fd,JSON.stringify({phase:'intent',ref,sha,execution_id:executionId,executable:false})+'\n');fsyncSync(fd);}finally{closeSync(fd);}
+ if(message.failBeforeSend){const result={executionId,status:null,request_id:null,error:'INJECTED_PRE_SEND_FAILURE',send_monotonic_ns:null};const done=openSync(journal,'a');try{writeFileSync(done,JSON.stringify({phase:'response_observed',result})+'\n');fsyncSync(done);}finally{closeSync(done);}process.send?.({kind:'result',result});return;}
  const sent=process.hrtime.bigint();let result;
  try{
   const response=await fetch(endpoint,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({ref,sha}),signal:AbortSignal.timeout(15000)});

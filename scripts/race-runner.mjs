@@ -53,10 +53,17 @@ try{for(const r of plan.rounds){
   assert(winner,'Remote evidence unavailable or does not match candidate; stop');
   continue;
  }
+ if(args.includes('--probe-existing')){
+  for(const c of r.candidates)await verifyCandidate(r,c);
+  const existing=await exact(r.ref),winner=r.candidates.find(c=>c.commit===existing?.sha);
+  record({round_id:r.id,ref:r.ref,probe_existing:true,final_ref:existing,original_execution_id:winner?.execution_id??null,second_active_execution:false,post_budget_used:0,executable:false});
+  assert(winner,'Existing Ref absent or does not match a pinned candidate; stop');
+  continue;
+ }
  assert(await exact(r.ref)===null,'Ref already exists; stop');
  for(const c of r.candidates)await verifyCandidate(r,c);
  const children=r.candidates.map((c,i)=>{const dir=join(resolve(localState),plan.run_id,r.id,String(i));mkdirSync(dir,{recursive:true});return fork(new URL('./race-worker.mjs',import.meta.url),[api,owner,repo,r.ref,c.commit,c.execution_id,join(dir,'intent.jsonl')],{stdio:['ignore','ignore','ignore','ipc']});});
  const getMessage=(child,kind)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error(`${kind} barrier timeout`)),20000);child.on('message',m=>{if(m.kind===kind){clearTimeout(timer);resolve(m);}});child.once('exit',code=>{clearTimeout(timer);reject(Error(`worker exited ${code}`));});});
- try{await Promise.all(children.map(c=>getMessage(c,'ready')));const results=children.map(c=>getMessage(c,'result'));assert(postCount+2<=auth.max_post,'POST budget exhausted');postCount+=2;const released=process.hrtime.bigint();children.forEach((c,i)=>c.send({kind:'go',dropResponse:plan.drop_response_round===r.id&&i===0}));const replies=await Promise.all(results);const final=await exact(r.ref);const winner=r.candidates.find(c=>c.commit===final?.sha);const judgments=replies.map(x=>({execution_id:x.result.executionId,status:x.result.status,request_id:x.result.request_id,request_ms:x.result.request_ms,send_monotonic_ns:x.result.send_monotonic_ns,response_monotonic_ns:x.result.response_monotonic_ns,error:x.result.error??null,owns_ref:x.result.executionId===winner?.execution_id}));record({round_id:r.id,ref:r.ref,candidates:r.candidates,barrier_monotonic_ns:String(released),responses:judgments,final_ref:final,final_execution_id:winner?.execution_id??null,executable:false,post_budget_used:postCount,get_budget_used:getCount});assert(winner,'No matching candidate owns final Ref; stop');
+ try{await Promise.all(children.map(c=>getMessage(c,'ready')));const results=children.map(c=>getMessage(c,'result'));assert(postCount+2<=auth.max_post,'POST budget exhausted');if(plan.fail_before_send_round!==r.id)postCount+=2;const released=process.hrtime.bigint();children.forEach((c,i)=>c.send({kind:'go',dropResponse:plan.drop_response_round===r.id&&i===0,failBeforeSend:plan.fail_before_send_round===r.id}));const replies=await Promise.all(results);const final=await exact(r.ref);const winner=r.candidates.find(c=>c.commit===final?.sha);const judgments=replies.map(x=>({execution_id:x.result.executionId,status:x.result.status,request_id:x.result.request_id,request_ms:x.result.request_ms,send_monotonic_ns:x.result.send_monotonic_ns,response_monotonic_ns:x.result.response_monotonic_ns,error:x.result.error??null,owns_ref:x.result.executionId===winner?.execution_id}));record({round_id:r.id,ref:r.ref,candidates:r.candidates,barrier_monotonic_ns:String(released),responses:judgments,final_ref:final,final_execution_id:winner?.execution_id??null,executable:false,post_budget_used:postCount,get_budget_used:getCount});assert(winner,'No matching candidate owns final Ref; stop');
  }finally{children.forEach(c=>c.kill());}
  }}finally{closeSync(fd);}
