@@ -114,10 +114,20 @@ export async function reconcilePublication(w:Workspace,input:string,api:PublishA
   const branch=archiveBranch(p.taskId),path=archivePath(p.taskId,p.h);
   const listed=await api.issues(w.owner,w.repo);
   requireThat(!listed.partial,'EVIDENCE_UNAVAILABLE','Issue listing partial; publication identity cannot be reconciled');
+  for(const candidate of listed.items){
+    const body=candidate.body??'';
+    if((body.includes(p.taskId)||body.includes(p.operationId))&&!body.includes(marker(p.operationId)))
+      throw new GacpError('CONFLICT',`Task or operation identity collision in Issue #${candidate.number}; manual reconciliation required`);
+  }
   const found=listed.items.filter(i=>(i.body??'').includes(marker(p.operationId)));
   requireThat(found.length<=1,'CONFLICT','Multiple Issues carry the same publication operation');
   const listedIssue=found[0];
-  if(!listedIssue){requireThat(!j||j.stage<1,'INTEGRITY_ERROR','Recorded Issue deleted or missing from complete listing');return {journal:j,issue:null,finalTask:null,finalBody:null,branch,branchTip:null,archiveCommit:null,comment:null,event:null,eventBody:null};}
+  if(!listedIssue){
+    requireThat(!j||j.stage<1,'INTEGRITY_ERROR','Recorded Issue deleted or missing from complete listing');
+    const orphanRef=await api.ref(w.owner,w.repo,branch);
+    requireThat(!orphanRef,'CONFLICT','Definition archive ref exists without a uniquely identified Issue; manual reconciliation required');
+    return {journal:j,issue:null,finalTask:null,finalBody:null,branch,branchTip:null,archiveCommit:null,comment:null,event:null,eventBody:null};
+  }
   const issue=await api.issue(w.owner,w.repo,listedIssue.number);
   requireThat(issue.number===listedIssue.number&&issue.node_id===listedIssue.node_id&&issue.html_url===listedIssue.html_url&&issue.title===p.draft.title&&issue.user.id===auth.id,'INTEGRITY_ERROR','Issue identity or actual author changed');
   requireThat(issue.html_url===`https://github.com/${w.owner}/${w.repo}/issues/${issue.number}`,'INTEGRITY_ERROR','Issue URL repository identity mismatch');

@@ -31,9 +31,17 @@ function issueView(w:Workspace,issue:GithubIssue,comments:GithubComment[],projec
 
 export async function readSnapshot(w:Workspace,api:GithubRead,cache=true):Promise<Snapshot>{
   const file=join(w.localDir,'cache','snapshot.json');
+  const ledgerFile=join(w.localDir,'cache','history-alerts.json');
   try{
     let prior:Snapshot|null=null;
     if(cache&&existsSync(file)){assertSafePath(w.commonDir,file);prior=JSON.parse(readFileSync(file,'utf8')) as Snapshot;if(prior.repo_id!==w.repoId||prior.worktree_key!==w.worktreeKey||prior.remote!==w.remote)throw new GacpError('INTEGRITY_ERROR','Cached history identity mismatch');}
+    let ledger:{repo_id:number;worktree_key:string;remote:string;alerts:Record<string,string[]>}={repo_id:w.repoId,worktree_key:w.worktreeKey,remote:w.remote,alerts:{}};
+    if(cache&&existsSync(ledgerFile)){
+      assertSafePath(w.commonDir,ledgerFile);
+      try{ledger=JSON.parse(readFileSync(ledgerFile,'utf8')) as typeof ledger;}catch{throw new GacpError('INTEGRITY_ERROR','Historical alert ledger corrupt');}
+      if(ledger.repo_id!==w.repoId||ledger.worktree_key!==w.worktreeKey||ledger.remote!==w.remote||!ledger.alerts||typeof ledger.alerts!=='object'||Array.isArray(ledger.alerts)||!Object.values(ledger.alerts).every(x=>Array.isArray(x)&&x.every(y=>typeof y==='string')))
+        throw new GacpError('INTEGRITY_ERROR','Historical alert ledger identity or structure mismatch');
+    }
     const list=await api.issues(w.owner,w.repo);
     let partial=list.partial;
     const issues:IssueView[]=[];
@@ -55,9 +63,12 @@ export async function readSnapshot(w:Workspace,api:GithubRead,cache=true):Promis
           else if(!previous.body_sha256||previous.body_sha256!==current.body_sha256||previous.updated_at!==current.updated_at||previous.author.id!==current.author.id)anomalies.push(`COMMENT_CHANGED:${previous.id}`);
         }
       }
-      if(anomalies.length){partial=true;view.projection={...view.projection,state:'unverified',evidence:'unverified_claim',trust_source:null,errors:[...view.projection.errors,...anomalies]};errors.push(`Issue #${issue.number}: ${anomalies.join(',')}`);}
+      const key=String(issue.number);
+      const retained=[...new Set([...(ledger.alerts[key]??[]),...anomalies])];
+      if(retained.length){ledger.alerts[key]=retained;partial=true;view.projection={...view.projection,state:'unverified',evidence:'unverified_claim',trust_source:null,errors:[...view.projection.errors,...retained]};errors.push(`Issue #${issue.number}: ${retained.join(',')}`);}
       issues.push(view);
     }
+    if(cache&&Object.keys(ledger.alerts).length){safeMkdir(w.commonDir,dirname(ledgerFile));assertSafePath(w.commonDir,ledgerFile);const temp=`${ledgerFile}.${randomUUID()}.tmp`;safeWriteNew(w.commonDir,temp,JSON.stringify(ledger));assertSafePath(w.commonDir,ledgerFile);renameSync(temp,ledgerFile);}
     const s:Snapshot={repo_id:w.repoId,worktree_key:w.worktreeKey,remote:w.remote,identity_fresh:w.identityFresh,source_refs:[`https://github.com/${w.owner}/${w.repo}/issues`,w.head],fetched_at:new Date().toISOString(),stale:!w.identityFresh,partial:partial||!w.identityFresh,issues,evidence_state:'unverified',executable:false,errors};
     if(cache){try{safeMkdir(w.commonDir,dirname(file));assertSafePath(w.commonDir,file);const temp=`${file}.${randomUUID()}.tmp`;safeWriteNew(w.commonDir,temp,JSON.stringify(s));assertSafePath(w.commonDir,file);renameSync(temp,file);}catch(e){s.errors.push(`CACHE_WRITE_FAILED: ${(e as Error).message}`);}}
     return s;
