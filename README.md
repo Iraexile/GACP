@@ -600,10 +600,11 @@ CLI 输出的 Issue、评论、固定 Git blob 读取结果是来源证据；`ev
 当前实现增加两阶段待审初始化和非执行型任务提案发布。下面的 `--publish` 仅用于经所有者明确授权的目标仓库；本分支尚未做真实远程发布验收。所有命令均不领取或执行任务。
 
 ```powershell
-gacp init --dry-run --actor github:user:123 --json
-gacp init --apply --actor github:user:123 --json
+gacp init --dry-run --actor github:user:123 --json > plan-policy.json
+gacp init --apply --plan plan-policy.json --json
 # 审查并提交 project.json 后，再以其固定 commit 生成 Context：
-gacp init --apply --actor github:user:123 --policy-commit <POLICY_SHA> --json
+gacp init --dry-run --actor github:user:123 --policy-commit <POLICY_SHA> --json > plan-context.json
+gacp init --apply --plan plan-context.json --json
 # 审查并提交 Context 后，在本机核验两个固定远程 blob 并记录锚点：
 gacp review-anchors --policy-commit <POLICY_SHA> --context-commit <CONTEXT_SHA> --confirm-repo-id <REPO_ID> --json
 gacp find 'path:.gacp/' --limit 20 --offset 0 --json

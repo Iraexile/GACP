@@ -22,16 +22,18 @@ function taskDefinition(body:string|null,repoId:number,issue:{node_id:string;htm
   return {id:String(o.id),valid:true};
 }
 
-type IssueView={number:number;id:number;node_id:string;title:string;url:string;author:{id:number;login:string};created_at:string;updated_at:string;task_marker:boolean;task_definition:{id:string|null;valid:boolean;error?:string};projection:Awaited<ReturnType<typeof projectIssue>>;comment_count:number;event_count:number;comment_watermark:number|null;comment_sources:{id:number;url:string;author:{id:number;login:string};created_at:string;updated_at:string;event_marker:boolean}[]};
+type IssueView={number:number;id:number;node_id:string;title:string;url:string;author:{id:number;login:string};created_at:string;updated_at:string;task_marker:boolean;task_definition:{id:string|null;valid:boolean;error?:string};projection:Awaited<ReturnType<typeof projectIssue>>;comment_count:number;event_count:number;comment_watermark:number|null;comment_sources:{id:number;url:string;author:{id:number;login:string};created_at:string;updated_at:string;body_sha256:string;event_marker:boolean}[]};
 export type Snapshot={repo_id:number;worktree_key:string;remote:string;identity_fresh:boolean;source_refs:string[];fetched_at:string;stale:boolean;partial:boolean;issues:IssueView[];evidence_state:'unverified';executable:false;errors:string[]};
 
 function issueView(w:Workspace,issue:GithubIssue,comments:GithubComment[],projection:IssueView['projection']):IssueView{
-  return {number:issue.number,id:issue.id,node_id:issue.node_id,title:issue.title,url:issue.html_url,author:{id:issue.user.id,login:issue.user.login},created_at:issue.created_at,updated_at:issue.updated_at,task_marker:(issue.body??'').includes('<!-- gacp:task -->'),task_definition:taskDefinition(issue.body,w.repoId,issue),projection,comment_count:comments.length,event_count:comments.filter(c=>c.body.includes(marker)).length,comment_watermark:comments.length?Math.max(...comments.map(c=>c.id)):null,comment_sources:comments.map(c=>({id:c.id,url:c.html_url,author:{id:c.user.id,login:c.user.login},created_at:c.created_at,updated_at:c.updated_at,event_marker:c.body.includes(marker)}))};
+  return {number:issue.number,id:issue.id,node_id:issue.node_id,title:issue.title,url:issue.html_url,author:{id:issue.user.id,login:issue.user.login},created_at:issue.created_at,updated_at:issue.updated_at,task_marker:(issue.body??'').includes('<!-- gacp:task -->'),task_definition:taskDefinition(issue.body,w.repoId,issue),projection,comment_count:comments.length,event_count:comments.filter(c=>c.body.includes(marker)).length,comment_watermark:comments.length?Math.max(...comments.map(c=>c.id)):null,comment_sources:comments.map(c=>({id:c.id,url:c.html_url,author:{id:c.user.id,login:c.user.login},created_at:c.created_at,updated_at:c.updated_at,body_sha256:createHash('sha256').update(c.body).digest('hex'),event_marker:c.body.includes(marker)}))};
 }
 
 export async function readSnapshot(w:Workspace,api:GithubRead,cache=true):Promise<Snapshot>{
   const file=join(w.localDir,'cache','snapshot.json');
   try{
+    let prior:Snapshot|null=null;
+    if(cache&&existsSync(file)){assertSafePath(w.commonDir,file);prior=JSON.parse(readFileSync(file,'utf8')) as Snapshot;if(prior.repo_id!==w.repoId||prior.worktree_key!==w.worktreeKey||prior.remote!==w.remote)throw new GacpError('INTEGRITY_ERROR','Cached history identity mismatch');}
     const list=await api.issues(w.owner,w.repo);
     let partial=list.partial;
     const issues:IssueView[]=[];
@@ -42,7 +44,19 @@ export async function readSnapshot(w:Workspace,api:GithubRead,cache=true):Promis
       catch(e){partial=true;errors.push(`Issue #${issue.number}: ${(e as Error).message}`);comments={items:[],partial:true,pages:0};}
       let projection=await projectIssue(w,api,issue,comments.items);
       if(comments.partial&&projection.evidence==='verified_task_created')projection={...projection,evidence:'unverified_claim',state:'unverified',errors:[...projection.errors,'COMMENT_PAGINATION_PARTIAL']};
-      issues.push(issueView(w,issue,comments.items,projection));
+      const view=issueView(w,issue,comments.items,projection),old=prior?.issues.find(x=>x.number===issue.number);
+      const anomalies:string[]=[];
+      for(const c of view.comment_sources)if(c.event_marker&&c.updated_at!==c.created_at)anomalies.push(`COMMENT_EDITED:${c.id}`);
+      if(old){
+        if(old.comment_watermark!==null&&(view.comment_watermark===null||view.comment_watermark<old.comment_watermark))anomalies.push('COMMENT_WATERMARK_REGRESSED');
+        for(const previous of old.comment_sources.filter(c=>c.event_marker)){
+          const current=view.comment_sources.find(c=>c.id===previous.id);
+          if(!current)anomalies.push(`COMMENT_MISSING:${previous.id}`);
+          else if(!previous.body_sha256||previous.body_sha256!==current.body_sha256||previous.updated_at!==current.updated_at||previous.author.id!==current.author.id)anomalies.push(`COMMENT_CHANGED:${previous.id}`);
+        }
+      }
+      if(anomalies.length){partial=true;view.projection={...view.projection,state:'unverified',evidence:'unverified_claim',trust_source:null,errors:[...view.projection.errors,...anomalies]};errors.push(`Issue #${issue.number}: ${anomalies.join(',')}`);}
+      issues.push(view);
     }
     const s:Snapshot={repo_id:w.repoId,worktree_key:w.worktreeKey,remote:w.remote,identity_fresh:w.identityFresh,source_refs:[`https://github.com/${w.owner}/${w.repo}/issues`,w.head],fetched_at:new Date().toISOString(),stale:!w.identityFresh,partial:partial||!w.identityFresh,issues,evidence_state:'unverified',executable:false,errors};
     if(cache){try{safeMkdir(w.commonDir,dirname(file));assertSafePath(w.commonDir,file);const temp=`${file}.${randomUUID()}.tmp`;safeWriteNew(w.commonDir,temp,JSON.stringify(s));assertSafePath(w.commonDir,file);renameSync(temp,file);}catch(e){s.errors.push(`CACHE_WRITE_FAILED: ${(e as Error).message}`);}}

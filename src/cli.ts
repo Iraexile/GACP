@@ -31,13 +31,10 @@ async function main(){
     console.error('Usage: gacp --version | doctor | status | tasks | sync | init [--dry-run|--apply] | review-anchors --policy-commit SHA --context-commit SHA --confirm-repo-id ID | find QUERY [--local] | publish-task --new-draft --title T --description D --acceptance A | publish-task --file TASK.json [--publish --confirm-repo-id ID --confirm-definition-hash SHA]');
     process.exitCode=2;return;
   }
-  const w=await resolveWorkspace(option('--cwd')??process.cwd(),option('--remote'),api);
+  const w=await resolveWorkspace(option('--cwd')??process.cwd(),option('--remote'),api,{persistBinding:!(command==='init'&&!args.includes('--apply'))});
   if(command==='init'){
-    const identity=await api.auth();
-    const info=await api.repo(w.owner,w.repo);
-    const actor=option('--actor')??(identity.verified?`github:user:${identity.id}`:'');
-    const opts={actor,defaultBranch:info.default_branch,policyCommit:option('--policy-commit')};
-    output(args.includes('--apply')?initFullApply(w,opts):{...initFullPreview(w,opts),dry_run:true});
+    if(args.includes('--apply')){const path=option('--plan');if(!path)throw new GacpError('SCHEMA_INVALID','init --apply requires --plan FILE from a reviewed dry-run');output(initFullApply(w,JSON.parse(readFileSync(path,'utf8'))));}
+    else {const identity=await api.auth();const info=await api.repo(w.owner,w.repo);const actor=option('--actor')??(identity.verified?`github:user:${identity.id}`:'');output(initFullPreview(w,{actor,defaultBranch:info.default_branch,policyCommit:option('--policy-commit')}));}
     return;
   }
   if(command==='review-anchors'){

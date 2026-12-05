@@ -6,10 +6,12 @@ import YAML from 'yaml';
 import {GacpError,requireThat} from './errors.js';
 import {parseContextBlob,parseJsonObject} from './parse.js';
 import {assertSafePath,safeWriteNew} from './safe-file.js';
+import {sha256} from './hash.js';
 import type {Workspace} from './workspace.js';
 import type {GithubRead} from './github-read.js';
 
 type InitOptions={actor:string;defaultBranch:string;policyCommit?:string};
+export type InitPlan={format:1;repository:string;repo_id:number;root:string;remote_url:string|null;worktree_key:string|null;dirty:boolean|null;binding_side_effect:false;entries:{path:string;action:'create'|'unchanged'|'conflict'|'pending';content?:string;expected_exists:boolean;expected_sha256:string|null}[];progress:string;trusted:false;plan_sha256:string};
 const projectId=(w:Workspace)=>`github:${w.repoId}`;
 const repoUrl=(w:Workspace)=>`https://github.com/${w.owner}/${w.repo}`;
 const readme=(w:Workspace)=>`# GACP workspace\n\nProject: ${repoUrl(w)} (repository ID ${w.repoId})\n\nStart with [Context](context.md), then review [Project policy](project.json), decisions and results. Tasks and effective events are authoritative in GitHub Issues. This workspace is a draft until the policy and Context are reviewed at fixed commits.\n`;
@@ -42,11 +44,18 @@ export function initFullPreview(w:Workspace,opts:InitOptions){
   }else entries.push({path:contextPath,action:'pending'});
   let dirty:boolean|null=null;
   try{dirty=execFileSync('git',['status','--porcelain'],{cwd:w.root,encoding:'utf8',stdio:['ignore','pipe','ignore']}).length>0;}catch{}
-  return {repository:repoUrl(w),repo_id:w.repoId,dirty,entries,progress:entries[2]!.action==='pending'?'pending_policy_review':'pending_context_review',trusted:false};
+  const frozen=entries.map(e=>({...e,expected_exists:existsSync(e.path),expected_sha256:existsSync(e.path)?sha256(readFileSync(e.path)):null}));
+  const unsigned={format:1 as const,repository:repoUrl(w),repo_id:w.repoId,root:w.root,remote_url:w.remoteUrl??null,worktree_key:w.worktreeKey??null,dirty,binding_side_effect:false as const,entries:frozen,progress:entries[2]!.action==='pending'?'pending_policy_review':'pending_context_review',trusted:false as const};
+  return {...unsigned,plan_sha256:sha256(Buffer.from(JSON.stringify(unsigned),'utf8'))};
 }
 
-export function initFullApply(w:Workspace,opts:InitOptions){
-  const plan=initFullPreview(w,opts);
+export function initFullApply(w:Workspace,plan:InitPlan){
+  const {plan_sha256,...unsigned}=plan;
+  requireThat(plan?.format===1&&plan_sha256===sha256(Buffer.from(JSON.stringify(unsigned),'utf8')),'INTEGRITY_ERROR','Initialization plan digest mismatch');
+  requireThat(plan.repo_id===w.repoId&&plan.repository===repoUrl(w)&&plan.root===w.root&&plan.remote_url===(w.remoteUrl??null)&&plan.worktree_key===(w.worktreeKey??null),'CONFLICT','Initialization plan workspace identity mismatch');
+  const expected=[join(w.root,'.gacp','README.md'),join(w.root,'.gacp','project.json'),join(w.root,'.gacp','context.md')];
+  requireThat(plan.entries.length===3&&plan.entries.every((e,i)=>e.path===expected[i]),'INVALID_PATH','Initialization plan path mismatch');
+  for(const e of plan.entries){assertSafePath(w.root,e.path);const now=existsSync(e.path);requireThat(now===e.expected_exists,'CONFLICT','Initialization target existence changed');if(now)requireThat(sha256(readFileSync(e.path))===e.expected_sha256,'CONFLICT','Initialization target bytes changed');if(e.action==='create')requireThat(!now&&typeof e.content==='string','INTEGRITY_ERROR','Create action lacks frozen content');}
   requireThat(!plan.entries.some(e=>e.action==='conflict'),'CONFLICT','Existing GACP file differs; no file overwritten');
   const created:string[]=[];
   try{for(const e of plan.entries)if(e.action==='create'){safeWriteNew(w.root,e.path,e.content!);created.push(e.path);}}
@@ -65,7 +74,9 @@ export async function reviewAnchors(w:Workspace,api:Pick<GithubRead,'fixedBlob'>
   const c=parseContextBlob(cb.bytes);
   requireThat(p.value.kind==='project'&&p.value.project_id===projectId(w)&&p.value.repository===repoUrl(w),'INTEGRITY_ERROR','Fixed policy identity mismatch');
   requireThat(c.kind==='context'&&c.project_id===projectId(w)&&c.repository===repoUrl(w)&&c.policy_ref===policyCommit,'INTEGRITY_ERROR','Fixed Context identity or policy anchor mismatch');
-  const next={...w.binding,policy_commit:policyCommit,context_commit:contextCommit,reviewed:true,verified_at:new Date().toISOString()};
+  const history=[...(w.binding.trusted_anchor_history??[])];
+  if(w.binding.reviewed&&w.binding.policy_commit&&w.binding.context_commit&&(w.binding.policy_commit!==policyCommit||w.binding.context_commit!==contextCommit))history.push({policy_commit:w.binding.policy_commit,context_commit:w.binding.context_commit,reviewed_at:w.binding.verified_at});
+  const next={...w.binding,policy_commit:policyCommit,context_commit:contextCommit,reviewed:true,verified_at:new Date().toISOString(),trusted_anchor_history:history};
   const target=join(w.localDir,'binding.json'),temp=`${target}.${randomUUID()}.tmp`;
   assertSafePath(w.commonDir,target);
   const prior=readFileSync(target,'utf8');
