@@ -18,6 +18,7 @@ process.on('message',async message=>{
   // The response-loss injection occurs after the real HTTP response; do not use it to infer ownership.
   if(message.dropResponse){result.status=null;result.request_id=null;result.error='INJECTED_RESPONSE_LOSS';}
  }catch(e){result={executionId,status:null,request_id:null,send_monotonic_ns:String(sent),error:e?.name==='TimeoutError'?'TIMEOUT':'NETWORK_UNAVAILABLE'};}
+ try{const path=`${api}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/ref/${ref.slice('refs/'.length).split('/').map(encodeURIComponent).join('/')}`;const observed=await fetch(path,{headers,signal:AbortSignal.timeout(15000)});const body=observed.status===200?await observed.json():null;const exact=observed.status===200&&body?.ref===ref&&body.object?.type==='commit';result.worker_read={status:observed.status,request_id:observed.headers.get('x-github-request-id'),sha:exact?body.object.sha:null};result.worker_judgment=exact?(body.object.sha===sha?'OWNED':'OTHER'):'UNKNOWN';}catch{result.worker_read={status:null,request_id:null,sha:null};result.worker_judgment='UNKNOWN';}
  const done=openSync(journal,'a');try{writeFileSync(done,JSON.stringify({phase:'response_observed',result})+'\n');fsyncSync(done);}finally{closeSync(done);}
  process.send?.({kind:'result',result});
 });

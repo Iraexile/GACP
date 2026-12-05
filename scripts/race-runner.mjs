@@ -14,6 +14,10 @@ assert(plan.format===1&&Number.isSafeInteger(plan.repo_id)&&plan.repo_id>0,'inva
 assert(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(plan.repository),'invalid repository');
 assert(/^[a-z0-9-]{8,64}$/.test(plan.run_id),'invalid run id');
 assert(Array.isArray(plan.rounds)&&plan.rounds.length>0&&plan.rounds.length<=50,'invalid round count');
+assert(['C01','C02','C03','C04'].includes(plan.case_id),'case_id required');
+assert(plan.case_id==='C01'?plan.rounds.length===50:plan.rounds.length===1,'case round count mismatch');
+assert(plan.case_id==='C03'?(plan.drop_response_round===plan.rounds[0].id):!plan.drop_response_round,'response-loss flag/case mismatch');
+assert(plan.case_id==='C04'?(plan.fail_before_send_round===plan.rounds[0].id):!plan.fail_before_send_round,'pre-send flag/case mismatch');
 const prefix=`refs/heads/gacp/experiments/concurrency/${plan.run_id}/`;
 const seen=new Set();for(const r of plan.rounds){
  assert(/^[a-z0-9-]{1,64}$/.test(r.id)&&r.ref===prefix+r.id&&!seen.has(r.ref),'invalid or duplicate Ref');seen.add(r.ref);
@@ -21,7 +25,7 @@ const seen=new Set();for(const r of plan.rounds){
  const ids=new Set();for(const c of r.candidates){assert(hex40(c.commit)&&/^[0-9a-f]{64}$/.test(c.blob_sha256)&&/^[A-Za-z0-9_.\/-]+$/.test(c.blob_path)&&!c.blob_path.includes('..')&&typeof c.execution_id==='string'&&!ids.has(c.execution_id),'invalid candidate');ids.add(c.execution_id);}
  assert(r.candidates[0].commit!==r.candidates[1].commit,'candidate commits must differ');
 }
-const maxPost=plan.rounds.length*2;
+const maxPost=plan.case_id==='C01'?100:plan.case_id==='C03'?2:plan.case_id==='C02'&&args.includes('--repeat-post')?1:0;
 if(!args.includes('--execute')){console.log(JSON.stringify({mode:'dry-run',plan_sha256:sha256(raw),repo_id:plan.repo_id,ref_prefix:prefix,rounds:plan.rounds.length,max_post:maxPost,remote_requests:0,executable:false}));process.exit(0);}
 const localTest=args.includes('--local-test');
 const testApi=arg('--api');
@@ -29,12 +33,15 @@ assert(!localTest||/^http:\/\/(127\.0\.0\.1|localhost):[0-9]{2,5}$/.test(testApi
 assert(localTest||!args.includes('--api'),'custom API forbidden for remote experiment');
 const authPath=arg('--authorization');assert(authPath,'separate authorization file required');
 const auth=JSON.parse(readFileSync(authPath,'utf8'));
-assert(auth.approved===true&&auth.plan_sha256===sha256(raw)&&auth.repo_id===plan.repo_id&&auth.ref_prefix===prefix&&auth.max_post>=maxPost&&auth.max_get>=plan.rounds.length*7&&auth.actor&&auth.expires_at&&Date.parse(auth.expires_at)>Date.now(),'authorization does not bind plan, budget, identity and expiry');
-assert(localTest||plan.rounds.length===50,'C01 formal run requires 50 fresh rounds');
+assert(auth.approved===true&&auth.plan_sha256===sha256(raw)&&auth.repo_id===plan.repo_id&&auth.ref_prefix===prefix&&auth.max_post>=maxPost&&auth.max_get>=plan.rounds.length*10+2&&auth.actor&&auth.expires_at&&Date.parse(auth.expires_at)>Date.now(),'authorization does not bind plan, budget, identity and expiry');
+assert(!args.includes('--repeat-post')||plan.case_id==='C02','repeat POST only for C02');
+assert(!args.includes('--probe-existing')||plan.case_id==='C02','existing probe only for C02');
+assert(!args.includes('--recover')||plan.case_id==='C03','recovery only for C03');
+assert(plan.case_id!=='C02'||args.includes('--probe-existing'),'C02 requires existing probe');
 const token=process.env.GITHUB_TOKEN||process.env.GH_TOKEN;assert(localTest||token,'GitHub token required');
 const [owner,repo]=plan.repository.split('/'),api=localTest?testApi:'https://api.github.com';
 const headers={Accept:'application/vnd.github+json','User-Agent':'gacp-race-test/0.1','X-GitHub-Api-Version':'2022-11-28',...(token?{Authorization:`Bearer ${token}`}:{})};
-let getCount=0,postCount=0;const request=async path=>{assert(++getCount<=auth.max_get,'GET budget exhausted');const r=await fetch(api+path,{headers,signal:AbortSignal.timeout(15000)});const body=r.status===404?null:await r.json();if(!r.ok&&r.status!==404)throw Error(`HTTP ${r.status} ${path}`);return {status:r.status,body,request_id:r.headers.get('x-github-request-id')};};
+let getCount=0,workerGetCount=0,postCount=0;const request=async path=>{assert(++getCount+workerGetCount<=auth.max_get,'GET budget exhausted');const r=await fetch(api+path,{headers,signal:AbortSignal.timeout(15000)});const body=r.status===404?null:await r.json();if(!r.ok&&r.status!==404)throw Error(`HTTP ${r.status} ${path}`);return {status:r.status,body,request_id:r.headers.get('x-github-request-id')};};
 const base=`/repos/${owner}/${repo}`;
 const identity=await request(base);assert(identity.status===200&&identity.body.id===plan.repo_id,'repository ID mismatch');
 const user=await request('/user');assert(user.status===200&&user.body.login===auth.actor,'authenticated actor mismatch');
@@ -56,14 +63,16 @@ try{for(const r of plan.rounds){
  if(args.includes('--probe-existing')){
   for(const c of r.candidates)await verifyCandidate(r,c);
   const existing=await exact(r.ref),winner=r.candidates.find(c=>c.commit===existing?.sha);
-  record({round_id:r.id,ref:r.ref,probe_existing:true,final_ref:existing,original_execution_id:winner?.execution_id??null,second_active_execution:false,post_budget_used:0,executable:false});
   assert(winner,'Existing Ref absent or does not match a pinned candidate; stop');
+  let repeated=null,after=existing;
+  if(args.includes('--repeat-post')){assert(++postCount<=auth.max_post,'POST budget exhausted');const response=await fetch(`${api}${base}/git/refs`,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({ref:r.ref,sha:winner.commit}),signal:AbortSignal.timeout(15000)});repeated={status:response.status,request_id:response.headers.get('x-github-request-id')};after=await exact(r.ref);assert(after?.sha===existing.sha&&response.status!==201,'existing Ref changed or duplicate create succeeded');}
+  record({round_id:r.id,ref:r.ref,probe_existing:true,original_ref:existing,final_ref:after,repeat_post:repeated,original_execution_id:winner.execution_id,second_active_execution:false,post_budget_used:postCount,executable:false});
   continue;
  }
  assert(await exact(r.ref)===null,'Ref already exists; stop');
  for(const c of r.candidates)await verifyCandidate(r,c);
  const children=r.candidates.map((c,i)=>{const dir=join(resolve(localState),plan.run_id,r.id,String(i));mkdirSync(dir,{recursive:true});return fork(new URL('./race-worker.mjs',import.meta.url),[api,owner,repo,r.ref,c.commit,c.execution_id,join(dir,'intent.jsonl')],{stdio:['ignore','ignore','ignore','ipc']});});
  const getMessage=(child,kind)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error(`${kind} barrier timeout`)),20000);child.on('message',m=>{if(m.kind===kind){clearTimeout(timer);resolve(m);}});child.once('exit',code=>{clearTimeout(timer);reject(Error(`worker exited ${code}`));});});
- try{await Promise.all(children.map(c=>getMessage(c,'ready')));const results=children.map(c=>getMessage(c,'result'));assert(postCount+2<=auth.max_post,'POST budget exhausted');if(plan.fail_before_send_round!==r.id)postCount+=2;const released=process.hrtime.bigint();children.forEach((c,i)=>c.send({kind:'go',dropResponse:plan.drop_response_round===r.id&&i===0,failBeforeSend:plan.fail_before_send_round===r.id}));const replies=await Promise.all(results);const final=await exact(r.ref);const winner=r.candidates.find(c=>c.commit===final?.sha);const judgments=replies.map(x=>({execution_id:x.result.executionId,status:x.result.status,request_id:x.result.request_id,request_ms:x.result.request_ms,send_monotonic_ns:x.result.send_monotonic_ns,response_monotonic_ns:x.result.response_monotonic_ns,error:x.result.error??null,owns_ref:x.result.executionId===winner?.execution_id}));record({round_id:r.id,ref:r.ref,candidates:r.candidates,barrier_monotonic_ns:String(released),responses:judgments,final_ref:final,final_execution_id:winner?.execution_id??null,executable:false,post_budget_used:postCount,get_budget_used:getCount});assert(winner,'No matching candidate owns final Ref; stop');
+ try{await Promise.all(children.map(c=>getMessage(c,'ready')));const results=children.map(c=>getMessage(c,'result'));assert(postCount+2<=auth.max_post,'POST budget exhausted');if(plan.fail_before_send_round!==r.id){postCount+=2;workerGetCount+=2;}assert(getCount+workerGetCount<=auth.max_get,'GET budget exhausted');const released=process.hrtime.bigint();children.forEach((c,i)=>c.send({kind:'go',dropResponse:plan.drop_response_round===r.id&&i===0,failBeforeSend:plan.fail_before_send_round===r.id}));const replies=await Promise.all(results);const final=await exact(r.ref);const winner=r.candidates.find(c=>c.commit===final?.sha);const judgments=replies.map(x=>({execution_id:x.result.executionId,status:x.result.status,request_id:x.result.request_id,request_ms:x.result.request_ms,send_monotonic_ns:x.result.send_monotonic_ns,response_monotonic_ns:x.result.response_monotonic_ns,error:x.result.error??null,worker_read:x.result.worker_read??null,worker_judgment:x.result.worker_judgment??'UNKNOWN',parent_owns_ref:x.result.executionId===winner?.execution_id}));record({round_id:r.id,ref:r.ref,candidates:r.candidates,barrier_monotonic_ns:String(released),responses:judgments,final_ref:final,final_execution_id:winner?.execution_id??null,executable:false,post_budget_used:postCount,get_budget_used:getCount+workerGetCount});assert(winner,'No matching candidate owns final Ref; stop');
  }finally{children.forEach(c=>c.kill());}
  }}finally{closeSync(fd);}
