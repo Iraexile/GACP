@@ -16,3 +16,4 @@ export * from './projection.js';
 export * from './process-lock.js';
 export * from './claim-coordination.js';
 export * from './claim-simulation.js';
+export * from './protocol-coordination.js';
