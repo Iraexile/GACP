@@ -39,7 +39,7 @@ async function main(){
   if(command==='recover'){
     const url=option('--repo')??args[1];if(!url)throw new GacpError('SCHEMA_INVALID','recover requires --repo URL');const recovered=await recoverFromUrl(url,api),{owner,repo}=parseProjectUrl(url);
     const tasks=[];let partial=recovered.partial;
-    for(const task of recovered.tasks){if(!task.task_id||!task.definition_sha256){tasks.push({...task,ordinary_artifacts:{items:[],partial:true,errors:['TASK_UNVERIFIED']}});partial=true;continue;}const artifacts=await findOrdinaryArtifacts(api,{owner,repo,repoId:recovered.bootstrap.repo_id!,taskId:task.task_id,definitionSha256:task.definition_sha256,expectedAuthorId:task.author_id},task.issue_number);partial ||= artifacts.partial;tasks.push({...task,ordinary_artifacts:artifacts});}
+    for(const task of recovered.tasks){if(!task.task_id||!task.definition_sha256){tasks.push({...task,ordinary_artifacts:{items:[],partial:true,errors:['TASK_UNVERIFIED']}});partial=true;continue;}try{const artifacts=await findOrdinaryArtifacts(api,{owner,repo,repoId:recovered.bootstrap.repo_id!,taskId:task.task_id,definitionSha256:task.definition_sha256,expectedAuthorId:task.author_id},task.issue_number);partial ||= artifacts.partial;tasks.push({...task,ordinary_artifacts:artifacts});}catch(e){partial=true;tasks.push({...task,ordinary_artifacts:{items:[],partial:true,errors:[(e as Error).message],executable:false}});}}
     output({...recovered,tasks,partial,executable:false});if(partial)process.exitCode=3;return;
   }
   if(command==='doctor'){
