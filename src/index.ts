@@ -19,3 +19,5 @@ export * from './claim-simulation.js';
 export * from './protocol-coordination.js';
 export * from './lifecycle-fixture.js';
 export * from './remote-collaboration.js';
+export * from './bootstrap.js';
+export * from './ordinary-artifact.js';

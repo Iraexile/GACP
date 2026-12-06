@@ -1,0 +1,20 @@
+{
+  "bootstrap_format": 1,
+  "project_repo_id": 0,
+  "protocol": "gacp/v1",
+  "schema_version": "1.0.0",
+  "protocol_source": {
+    "owner": "Iraexile",
+    "repo": "GACP",
+    "repo_id": 1469509149,
+    "commit": "REPLACE_WITH_REVIEWED_40_HEX_COMMIT",
+    "files": [
+      {"path": "SPEC.md", "sha256": "REPLACE_WITH_RAW_SHA256"},
+      {"path": "schemas/gacp-v1.schema.json", "sha256": "REPLACE_WITH_RAW_SHA256"},
+      {"path": "docs/DEFINITION_HASH.md", "sha256": "REPLACE_WITH_RAW_SHA256"},
+      {"path": "docs/PROTOCOL_SEMANTICS.md", "sha256": "REPLACE_WITH_RAW_SHA256"}
+    ]
+  },
+  "policy_commit": "REPLACE_WITH_REVIEWED_40_HEX_COMMIT",
+  "context_commit": "REPLACE_WITH_REVIEWED_40_HEX_COMMIT"
+}

@@ -11,6 +11,8 @@ import {GacpError} from './errors.js';
 import {denyRealClaim,coordinateSimulation} from './claim-coordination.js';
 import {acquireProcessLock} from './process-lock.js';
 import {FileSimulationTransport} from './claim-simulation.js';
+import {verifyBootstrap,recoverFromUrl,parseProjectUrl} from './bootstrap.js';
+import {findOrdinaryArtifacts} from './ordinary-artifact.js';
 
 const args=process.argv.slice(2);
 const command=args[0];
@@ -33,6 +35,13 @@ async function main(){
   if(command==='--version'||command==='version'){console.log(version);return;}
   const api=new GithubRead();
   const supported=process.versions.node.startsWith('26.');
+  if(command==='bootstrap'||command==='doctor'&&option('--repo')){const url=option('--repo');if(!url)throw new GacpError('SCHEMA_INVALID','bootstrap/doctor requires --repo URL');const check=await verifyBootstrap(url,api);output(check);if(check.status!=='verified')process.exitCode=3;return;}
+  if(command==='recover'){
+    const url=option('--repo')??args[1];if(!url)throw new GacpError('SCHEMA_INVALID','recover requires --repo URL');const recovered=await recoverFromUrl(url,api),{owner,repo}=parseProjectUrl(url);
+    const tasks=[];let partial=recovered.partial;
+    for(const task of recovered.tasks){if(!task.task_id||!task.definition_sha256){tasks.push({...task,ordinary_artifacts:{items:[],partial:true,errors:['TASK_UNVERIFIED']}});partial=true;continue;}const artifacts=await findOrdinaryArtifacts(api,{owner,repo,repoId:recovered.bootstrap.repo_id!,taskId:task.task_id,definitionSha256:task.definition_sha256,expectedAuthorId:task.author_id},task.issue_number);partial ||= artifacts.partial;tasks.push({...task,ordinary_artifacts:artifacts});}
+    output({...recovered,tasks,partial,executable:false});if(partial)process.exitCode=3;return;
+  }
   if(command==='doctor'){
     let auth:unknown;
     try{auth=await api.auth();}catch(e){auth={mode:'unavailable',error:(e as Error).message};}
@@ -41,7 +50,7 @@ async function main(){
     return;
   }
   if(!['status','tasks','sync','init','review-anchors','find','publish-task'].includes(command??'')){
-    console.error('Usage: gacp --version | doctor | status | tasks | sync | init [--dry-run|--apply] | review-anchors --policy-commit SHA --context-commit SHA --confirm-repo-id ID | find QUERY [--local] | publish-task --new-draft --title T --description D --acceptance A | publish-task --file TASK.json [--publish --confirm-repo-id ID --confirm-definition-hash SHA]');
+    console.error('Usage: gacp --version | doctor [--repo URL] | bootstrap --repo URL | recover --repo URL | status | tasks | sync | init [--dry-run|--apply] | review-anchors --policy-commit SHA --context-commit SHA --confirm-repo-id ID | find QUERY [--local] | publish-task --new-draft --title T --description D --acceptance A | publish-task --file TASK.json [--publish --confirm-repo-id ID --confirm-definition-hash SHA]');
     process.exitCode=2;return;
   }
   const w=await resolveWorkspace(option('--cwd')??process.cwd(),option('--remote'),api,{persistBinding:!(command==='init'&&!args.includes('--apply'))});
