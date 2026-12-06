@@ -18,3 +18,4 @@ export * from './claim-coordination.js';
 export * from './claim-simulation.js';
 export * from './protocol-coordination.js';
 export * from './lifecycle-fixture.js';
+export * from './remote-collaboration.js';
